@@ -118,6 +118,11 @@ export const errorMessages = {
       title: 'Not Found',
       type: 'warning'
     },
+    429: {
+      message: 'Too many requests. Please wait a moment and try again.',
+      title: 'Too Many Requests',
+      type: 'warning'
+    },
     500: {
       message: 'An error occurred on the server while retrieving the products. Please try again later.',
       title: 'Server Error',

@@ -1,6 +1,7 @@
 // services/product/operations/searchProductService.js
 import { productApiAdapter } from '../adapters/productApiAdapter';
 import { normalizeProductCollection } from '../../../utils/dashboardProducts';
+import { normalizePageParams } from '../../../utils/pagination';
 
 export const searchProductService = {
 	/**
@@ -30,11 +31,18 @@ export const searchProductService = {
 			const searchParams = new URLSearchParams();
 			searchParams.append('query', query.trim());
 
-			Object.entries(options).forEach(([key, value]) => {
+			const { page, size, ...filters } = options;
+			Object.entries(filters).forEach(([key, value]) => {
 				if (value !== undefined && value !== null && value !== '') {
 					searchParams.append(key, value);
 				}
 			});
+
+			if (page !== undefined || size !== undefined) {
+				const safeParams = normalizePageParams({ page, size });
+				searchParams.append('page', safeParams.page);
+				searchParams.append('size', safeParams.size);
+			}
 
 			const response = await productApiAdapter.get(
 				`/products/search?${searchParams.toString()}`,

@@ -1,5 +1,6 @@
 // services/product/operations/reviewService.js
 import { productApiAdapter } from '../adapters/productApiAdapter';
+import { normalizePageParams } from '../../../utils/pagination';
 
 export const reviewService = {
   /**
@@ -36,28 +37,34 @@ export const reviewService = {
   },
 
   /**
-   * Gets reviews for a specific product
+   * Gets a page of reviews for a specific product
+   * @param {string} token - Authorization token
    * @param {string} productId - Product identifier
    * @param {Object} params - Query parameters
-   * @param {number} params.page - Page number (optional)
-   * @param {number} params.limit - Number of reviews per page (optional)
+   * @param {number} params.page - Zero-based page number (optional)
+   * @param {number} params.size - Number of reviews per page (optional)
    * @param {string} params.sortBy - Sort criteria (optional)
    * @param {Object} errorHandler - Error handler instance
-   * @returns {Promise<Object|null>} - Reviews data or null in case of error
+   * @returns {Promise<Object|null>} - Review page envelope or null in case of error
    */
-  getProductReviews: async (productId, params = {}, errorHandler) => {
-    const queryParams = new URLSearchParams();
-    
-    if (params.page) queryParams.append('page', params.page);
-    if (params.limit) queryParams.append('limit', params.limit);
-    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
-    
-    const queryString = queryParams.toString();
-    const endpoint = queryString 
-      ? `/products/${productId}/reviews?${queryString}`
-      : `/products/${productId}/reviews`;
+  getProductReviews: async (token, productId, params = {}, errorHandler) => {
+    if (!token || !productId) {
+      console.warn('Missing token or productId for getProductReviews');
+      return null;
+    }
 
-    return await productApiAdapter.get(endpoint, null, errorHandler);
+    const { page, size } = normalizePageParams(params);
+    const queryParams = new URLSearchParams();
+
+    queryParams.append('page', page);
+    queryParams.append('size', size);
+    if (params.sortBy) queryParams.append('sortBy', params.sortBy);
+
+    return await productApiAdapter.get(
+      `/products/${productId}/reviews?${queryParams.toString()}`,
+      token,
+      errorHandler
+    );
   },
 
   /**

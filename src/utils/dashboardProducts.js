@@ -1,11 +1,8 @@
+import { getPageContent } from './pagination';
+
 export const ALL_CATEGORIES = 'All';
 
-export const normalizeProductCollection = (value) => {
-	if (Array.isArray(value)) return value;
-	if (Array.isArray(value?.content)) return value.content;
-	if (Array.isArray(value?.products)) return value.products;
-	return [];
-};
+export const normalizeProductCollection = (value) => getPageContent(value);
 
 export const getCategoryName = (product) => {
 	const category = product?.category;

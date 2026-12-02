@@ -14,6 +14,7 @@ Durable project memory shared by coding agents. Keep this file concise and remov
 - Keep shared authentication, product, and modal state in `VanitysContext` to preserve the current application flow.
 - Translate user-visible content through i18next while keeping routes and backend identifiers language-neutral.
 - Treat environment values as build-time configuration because Vite embeds `VITE_*` values in the bundle.
+- Treat product and review reads as page envelopes, normalizing `content` and keeping `page` ≥ 0 and `size` within 1–100.
 
 ## Lessons and pitfalls
 - Do not replace backend errors with translation keys directly; map them through the centralized error utilities.

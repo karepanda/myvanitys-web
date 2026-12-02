@@ -18,7 +18,7 @@ const ProductReviews = ({ productId, token }) => {
     loadReviews,
     addReview,
     deleteReview,
-  } = useReviews(productId);
+  } = useReviews(productId, token);
 
   const { showMissingFieldsPopup, setShowMissingFieldsPopup } = useContext(VanitysContext);
   

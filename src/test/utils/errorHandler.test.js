@@ -82,3 +82,32 @@ describe('ErrorHandler session invalidation', () => {
 		expect(setShowPopup).toHaveBeenCalledWith(true);
 	});
 });
+
+describe('ErrorHandler rate limiting', () => {
+	it('shows a retry-later message for product 429 responses', () => {
+		const setShowPopup = vi.fn();
+		const setMessage = vi.fn();
+		const setTitle = vi.fn();
+		const setType = vi.fn();
+		const handler = new ErrorHandler(
+			setShowPopup,
+			setMessage,
+			setTitle,
+			setType
+		);
+
+		handler.handleApiError(
+			'product',
+			429,
+			'{"detail":"Rate limit exceeded"}',
+			'token-A'
+		);
+
+		expect(setMessage).toHaveBeenCalledWith(
+			'Too many requests. Please wait a moment and try again.'
+		);
+		expect(setTitle).toHaveBeenCalledWith('Too Many Requests');
+		expect(setType).toHaveBeenCalledWith('warning');
+		expect(setShowPopup).toHaveBeenCalledWith(true);
+	});
+});

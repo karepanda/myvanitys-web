@@ -22,17 +22,21 @@ const ProductPopup = () => {
 		isAdding,
 		isAuthenticated,
 		toggleCreateReviewPopup,
+		userToken,
 	} = useContext(VanitysContext);
 
-	const { reviews, loading: reviewsLoading, loadReviews } = useReviews(selectedProduct?.id);
+	const { reviews, loading: reviewsLoading, loadReviews } = useReviews(
+		selectedProduct?.id,
+		userToken
+	);
 
 	useEffect(() => {
-		if (selectedProduct?.id && !selectedProduct?.reviews) loadReviews();
-	}, [selectedProduct?.id, selectedProduct?.reviews, loadReviews]);
+		if (selectedProduct?.id && userToken) loadReviews();
+	}, [selectedProduct?.id, userToken, loadReviews]);
 
 	if (!selectedProduct) return null;
 
-	const displayReviews = selectedProduct?.reviews || reviews;
+	const displayReviews = reviews;
 	const category = getCategoryName(selectedProduct);
 	const color = getSafeHexColor(selectedProduct.colorHex);
 	const productImage = getProductImage(selectedProduct);

@@ -1,33 +1,53 @@
 // hooks/useReviews.js
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { productFacade } from '../services/product/productFacade';
+import { VanitysContext } from '../context';
+import {
+  DEFAULT_PAGE,
+  DEFAULT_PAGE_SIZE,
+  getPageContent,
+  getPageMeta,
+  normalizePageParams,
+} from '../utils/pagination';
 
-export const useReviews = (productId) => {
+export const useReviews = (productId, token) => {
   const { t } = useTranslation('reviews');
+  const context = useContext(VanitysContext);
+  const errorHandler = context?.errorHandler ?? null;
   const [reviews, setReviews] = useState([]);
+  const [pagination, setPagination] = useState({
+    page: DEFAULT_PAGE,
+    size: DEFAULT_PAGE_SIZE,
+    totalElements: 0,
+    totalPages: 0,
+  });
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
   /**
-   * Loads reviews for the product
+   * Loads a page of reviews for the product
    */
   const loadReviews = useCallback(async (params = {}) => {
-    if (!productId) return;
-    
+    if (!productId || !token) return;
+
+    const pageParams = normalizePageParams(params);
+
     setLoading(true);
     setError(null);
-    
+
     try {
       const result = await productFacade.getProductReviews(
-        productId, 
-        params, 
-        null // errorHandler placeholder
+        token,
+        productId,
+        pageParams,
+        errorHandler
       );
-      
+
       if (result) {
-        setReviews(result.reviews || result);
+        setReviews(getPageContent(result));
+        setPagination(getPageMeta(result));
       }
     } catch (err) {
       const errorMessage = err.response?.data?.detail || err.message || t('errors.loading');
@@ -36,13 +56,13 @@ export const useReviews = (productId) => {
     } finally {
       setLoading(false);
     }
-  }, [productId, t]);
+  }, [productId, token, errorHandler, t]);
 
   /**
    * Adds a new review to the product
    */
-  const addReview = useCallback(async (reviewData, token) => {
-    if (!productId || !token) {
+  const addReview = useCallback(async (reviewData, reviewToken) => {
+    if (!productId || !reviewToken) {
       throw new Error('Product ID and authentication token are required');
     }
 
@@ -51,10 +71,10 @@ export const useReviews = (productId) => {
 
     try {
       const result = await productFacade.addReviewToProduct(
-        token,
+        reviewToken,
         productId,
         reviewData,
-        null // errorHandler placeholder
+        errorHandler
       );
 
       if (result) {
@@ -69,13 +89,13 @@ export const useReviews = (productId) => {
     } finally {
       setSubmitting(false);
     }
-  }, [productId, loadReviews, t]);
+  }, [productId, errorHandler, loadReviews, t]);
 
   /**
    * Updates an existing review
    */
-  const updateReview = useCallback(async (reviewId, reviewData, token) => {
-    if (!productId || !token || !reviewId) {
+  const updateReview = useCallback(async (reviewId, reviewData, reviewToken) => {
+    if (!productId || !reviewToken || !reviewId) {
       throw new Error('Product ID, review ID, and authentication token are required');
     }
 
@@ -84,11 +104,11 @@ export const useReviews = (productId) => {
 
     try {
       const result = await productFacade.updateReview(
-        token,
+        reviewToken,
         productId,
         reviewId,
         reviewData,
-        null // errorHandler placeholder
+        errorHandler
       );
 
       if (result) {
@@ -107,13 +127,13 @@ export const useReviews = (productId) => {
     } finally {
       setSubmitting(false);
     }
-  }, [productId, t]);
+  }, [productId, errorHandler, t]);
 
   /**
    * Deletes a review
    */
-  const deleteReview = useCallback(async (reviewId, token) => {
-    if (!productId || !token || !reviewId) {
+  const deleteReview = useCallback(async (reviewId, reviewToken) => {
+    if (!productId || !reviewToken || !reviewId) {
       throw new Error('Product ID, review ID, and authentication token are required');
     }
 
@@ -122,10 +142,10 @@ export const useReviews = (productId) => {
 
     try {
       const success = await productFacade.deleteReview(
-        token,
+        reviewToken,
         productId,
         reviewId,
-        null // errorHandler placeholder
+        errorHandler
       );
 
       if (success) {
@@ -133,6 +153,10 @@ export const useReviews = (productId) => {
         setReviews(prevReviews =>
           prevReviews.filter(review => review.id !== reviewId)
         );
+        setPagination(prevPagination => ({
+          ...prevPagination,
+          totalElements: Math.max(0, prevPagination.totalElements - 1),
+        }));
         return true;
       }
     } catch (err) {
@@ -142,7 +166,7 @@ export const useReviews = (productId) => {
     } finally {
       setSubmitting(false);
     }
-  }, [productId, t]);
+  }, [productId, errorHandler, t]);
 
   /**
    * Clears any existing error
@@ -153,6 +177,7 @@ export const useReviews = (productId) => {
 
   return {
     reviews,
+    pagination,
     loading,
     submitting,
     error,
