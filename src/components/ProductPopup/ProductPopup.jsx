@@ -28,9 +28,13 @@ const ProductPopup = () => {
 
 	const {
 		reviews,
+		pagination,
 		loading: reviewsLoading,
+		loadingMore: reviewsLoadingMore,
 		error: reviewsError,
+		loadMoreError: reviewsLoadMoreError,
 		loadReviews,
+		loadMoreReviews,
 	} = useReviews(selectedProduct?.id, userToken);
 
 	useEffect(() => {
@@ -40,6 +44,7 @@ const ProductPopup = () => {
 	if (!selectedProduct) return null;
 
 	const displayReviews = reviews;
+	const hasMoreReviews = pagination.page + 1 < pagination.totalPages;
 	const category = getCategoryName(selectedProduct);
 	const color = getSafeHexColor(selectedProduct.colorHex);
 	const productImage = getProductImage(selectedProduct);
@@ -106,32 +111,65 @@ const ProductPopup = () => {
 							</button>
 						</div>
 					) : displayReviews.length > 0 ? (
-						displayReviews.map((review) => (
-							<div
-								key={review.id}
-								className='productPopup__reviews--one'
-							>
-								<div className='productPopup__reviews--stars'>
-									{Array.from({ length: 5 }, (_, i) => (
-										<span key={i}>
-										{i < (review.rating || review.stars || 0) ? (
-												<FaStar size={20} />
-											) : (
-												<FaRegStar size={20} />
-											)}
-										</span>
-									))}
-								</div>
-								<p className='productPopup__reviews--text'>
-									{review.comment}
-								</p>
-								{review.createdAt && (
-									<p className='productPopup__reviews--date'>
-										{new Date(review.createdAt).toLocaleDateString()}
+						<>
+							<p className='productPopup__reviews--count'>
+								{t('popup.reviews.count', {
+									count: pagination.totalElements,
+									loaded: displayReviews.length,
+									total: pagination.totalElements,
+								})}
+							</p>
+							{displayReviews.map((review) => (
+								<div
+									key={review.id}
+									className='productPopup__reviews--one'
+								>
+									<div className='productPopup__reviews--stars'>
+										{Array.from({ length: 5 }, (_, i) => (
+											<span key={i}>
+											{i < (review.rating || review.stars || 0) ? (
+													<FaStar size={20} />
+												) : (
+													<FaRegStar size={20} />
+												)}
+											</span>
+										))}
+									</div>
+									<p className='productPopup__reviews--text'>
+										{review.comment}
 									</p>
-								)}
-							</div>
-						))
+									{review.createdAt && (
+										<p className='productPopup__reviews--date'>
+											{new Date(review.createdAt).toLocaleDateString()}
+										</p>
+									)}
+								</div>
+							))}
+							{hasMoreReviews && (
+								<div className='productPopup__reviews--more'>
+									{reviewsLoadMoreError && (
+										<p
+											className='productPopup__reviews--moreError'
+											role='alert'
+										>
+											{reviewsLoadMoreError}
+										</p>
+									)}
+									<button
+										type='button'
+										className='productPopup__reviews--moreButton'
+										onClick={loadMoreReviews}
+										disabled={reviewsLoadingMore}
+									>
+										{reviewsLoadingMore
+											? t('popup.reviews.loadingMore')
+											: reviewsLoadMoreError
+												? t('popup.reviews.retry')
+												: t('popup.reviews.showMore')}
+									</button>
+								</div>
+							)}
+						</>
 					) : (
 						<div className='productPopup__reviews--noReviews'>
 							<p>{t('popup.reviews.empty')}</p>

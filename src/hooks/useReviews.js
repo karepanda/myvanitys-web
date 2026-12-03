@@ -25,8 +25,10 @@ export const useReviews = (productId, token) => {
   const [reviews, setReviews] = useState([]);
   const [pagination, setPagination] = useState(createEmptyPagination);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [loadMoreError, setLoadMoreError] = useState(null);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -35,6 +37,8 @@ export const useReviews = (productId, token) => {
     setPagination(createEmptyPagination());
     setError(null);
     setLoading(false);
+    setLoadingMore(false);
+    setLoadMoreError(null);
   }, [productId]);
 
   /**
@@ -50,6 +54,8 @@ export const useReviews = (productId, token) => {
     errorHandler?.clearLastError?.();
     setLoading(true);
     setError(null);
+    setLoadingMore(false);
+    setLoadMoreError(null);
 
     try {
       const result = await productFacade.getProductReviews(
@@ -86,6 +92,72 @@ export const useReviews = (productId, token) => {
       }
     }
   }, [productId, token, errorHandler, t]);
+
+  /**
+   * Loads and appends the next page of reviews.
+   */
+  const loadMoreReviews = useCallback(async () => {
+    if (!productId || !token || loading || loadingMore) return;
+    if (pagination.page + 1 >= pagination.totalPages) return;
+
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    const nextPageParams = normalizePageParams({
+      page: pagination.page + 1,
+      size: pagination.size,
+    });
+
+    errorHandler?.clearLastError?.();
+    setLoadingMore(true);
+    setLoadMoreError(null);
+
+    try {
+      const result = await productFacade.getProductReviews(
+        token,
+        productId,
+        nextPageParams,
+        errorHandler
+      );
+
+      if (requestId !== requestIdRef.current) return;
+
+      if (result) {
+        setReviews((previousReviews) => [
+          ...previousReviews,
+          ...getPageContent(result),
+        ]);
+        setPagination(getPageMeta(result));
+        setLoadMoreError(null);
+      } else {
+        setLoadMoreError(
+          errorHandler?.getLastError?.()?.message ||
+            t('errors.loadFailed')
+        );
+      }
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+
+      setLoadMoreError(
+        errorHandler?.getLastError?.()?.message ||
+          t('errors.loadFailed')
+      );
+      console.error('Error loading more reviews:', err);
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setLoadingMore(false);
+      }
+    }
+  }, [
+    productId,
+    token,
+    loading,
+    loadingMore,
+    pagination.page,
+    pagination.size,
+    pagination.totalPages,
+    errorHandler,
+    t,
+  ]);
 
   /**
    * Adds a new review to the product
@@ -208,9 +280,12 @@ export const useReviews = (productId, token) => {
     reviews,
     pagination,
     loading,
+    loadingMore,
     submitting,
     error,
+    loadMoreError,
     loadReviews,
+    loadMoreReviews,
     addReview,
     updateReview,
     deleteReview,

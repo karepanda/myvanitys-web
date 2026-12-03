@@ -117,6 +117,137 @@ describe('useReviews paginated reads', () => {
 		expect(result.current.loading).toBe(false);
 	});
 
+	it('appends the next page in order', async () => {
+		productFacade.getProductReviews
+			.mockResolvedValueOnce({
+				content: [{ id: 'first' }],
+				page: 0,
+				size: 20,
+				totalElements: 2,
+				totalPages: 2,
+			})
+			.mockResolvedValueOnce({
+				content: [{ id: 'second' }],
+				page: 1,
+				size: 20,
+				totalElements: 2,
+				totalPages: 2,
+			});
+
+		const { result } = renderHook(
+			() => useReviews('product-1', 'token-1'),
+			{ wrapper }
+		);
+
+		await act(async () => {
+			await result.current.loadReviews();
+		});
+		await act(async () => {
+			await result.current.loadMoreReviews();
+		});
+
+		expect(productFacade.getProductReviews).toHaveBeenLastCalledWith(
+			'token-1',
+			'product-1',
+			{ page: 1, size: 20 },
+			errorHandler
+		);
+		expect(result.current.reviews).toEqual([
+			{ id: 'first' },
+			{ id: 'second' },
+		]);
+		expect(result.current.pagination.page).toBe(1);
+		expect(result.current.loadMoreError).toBeNull();
+	});
+
+	it('keeps loaded reviews when loading the next page fails', async () => {
+		productFacade.getProductReviews
+			.mockResolvedValueOnce({
+				content: [{ id: 'first' }],
+				page: 0,
+				size: 20,
+				totalElements: 2,
+				totalPages: 2,
+			})
+			.mockResolvedValueOnce(null);
+
+		const { result } = renderHook(
+			() => useReviews('product-1', 'token-1'),
+			{ wrapper }
+		);
+
+		await act(async () => {
+			await result.current.loadReviews();
+		});
+		await act(async () => {
+			await result.current.loadMoreReviews();
+		});
+
+		expect(result.current.reviews).toEqual([{ id: 'first' }]);
+		expect(result.current.loadMoreError).toBe('errors.loadFailed');
+		expect(result.current.error).toBeNull();
+		expect(result.current.loadingMore).toBe(false);
+	});
+
+	it('resets pagination and ignores a stale load-more response after a product switch', async () => {
+		let resolveMore;
+		const moreRequest = new Promise((resolve) => {
+			resolveMore = resolve;
+		});
+		productFacade.getProductReviews
+			.mockResolvedValueOnce({
+				content: [{ id: 'first-product' }],
+				page: 0,
+				size: 20,
+				totalElements: 2,
+				totalPages: 2,
+			})
+			.mockImplementationOnce(() => moreRequest)
+			.mockResolvedValueOnce({
+				content: [{ id: 'second-product' }],
+				page: 0,
+				size: 20,
+				totalElements: 1,
+				totalPages: 1,
+			});
+
+		const { result, rerender } = renderHook(
+			({ productId }) => useReviews(productId, 'token-1'),
+			{ wrapper, initialProps: { productId: 'product-1' } }
+		);
+
+		await act(async () => {
+			await result.current.loadReviews();
+		});
+
+		act(() => {
+			result.current.loadMoreReviews();
+		});
+
+		rerender({ productId: 'product-2' });
+
+		await act(async () => {
+			await result.current.loadReviews();
+		});
+
+		expect(result.current.reviews).toEqual([{ id: 'second-product' }]);
+		expect(result.current.pagination.page).toBe(0);
+
+		await act(async () => {
+			resolveMore({
+				content: [{ id: 'stale' }],
+				page: 1,
+				size: 20,
+				totalElements: 2,
+				totalPages: 2,
+			});
+			await moreRequest;
+		});
+
+		expect(result.current.reviews).toEqual([{ id: 'second-product' }]);
+		expect(result.current.pagination.page).toBe(0);
+	});
+
 	it('ignores a stale response after the product changes', async () => {
 		let resolveFirst;
 		const firstRequest = new Promise((resolve) => {

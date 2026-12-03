@@ -47,6 +47,66 @@ describe('searchProductService paginated search', () => {
 		expect(result).toEqual(products);
 	});
 
+	it('loads and concatenates all search pages when no pagination options are given', async () => {
+		productApiAdapter.get
+			.mockResolvedValueOnce({
+				content: [{ id: '1' }],
+				page: 0,
+				size: 100,
+				totalElements: 2,
+				totalPages: 2,
+			})
+			.mockResolvedValueOnce({
+				content: [{ id: '2' }],
+				page: 1,
+				size: 100,
+				totalElements: 2,
+				totalPages: 2,
+			});
+
+		const result = await searchProductService.searchProducts(
+			token,
+			'lip',
+			{},
+			errorHandler
+		);
+
+		expect(productApiAdapter.get).toHaveBeenNthCalledWith(
+			1,
+			'/products/search?query=lip&page=0&size=100',
+			token,
+			errorHandler
+		);
+		expect(productApiAdapter.get).toHaveBeenNthCalledWith(
+			2,
+			'/products/search?query=lip&page=1&size=100',
+			token,
+			errorHandler
+		);
+		expect(result).toEqual([{ id: '1' }, { id: '2' }]);
+	});
+
+	it('propagates a failed page instead of returning an empty result', async () => {
+		productApiAdapter.get
+			.mockResolvedValueOnce({
+				content: [{ id: '1' }],
+				page: 0,
+				size: 100,
+				totalElements: 2,
+				totalPages: 2,
+			})
+			.mockResolvedValueOnce(null);
+
+		await expect(
+			searchProductService.searchProducts(
+				token,
+				'lip',
+				{},
+				errorHandler
+			)
+		).rejects.toThrow('Failed to load page 1');
+	});
+
 	it('returns an empty list for an empty search page', async () => {
 		productApiAdapter.get.mockResolvedValue({
 			content: [],

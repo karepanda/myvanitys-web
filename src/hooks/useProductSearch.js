@@ -3,6 +3,7 @@ import { useState, useContext } from 'react';
 import { VanitysContext } from '../context';
 import { productFacade } from '../services/product/productFacade';
 import { normalizeProductCollection } from '../utils/dashboardProducts';
+import { getErrorMessage } from '../utils/errorMessages';
 import { trackEvent } from '../services/analytics/googleAnalytics';
 
 export const useProductSearch = () => {
@@ -30,6 +31,7 @@ export const useProductSearch = () => {
 		}
 
 		console.log(`🚀 SEARCH: Starting search for: "${query}"`);
+		errorHandler?.clearLastError?.();
 		setIsSearching(true);
 		setSearchError(null);
 		setLastSearchQuery(query.trim());
@@ -53,23 +55,13 @@ export const useProductSearch = () => {
 
 			return true;
 		} catch (err) {
-			// Error handling similar to usePublicProducts
-			if (errorHandler) {
-				if (!navigator.onLine) {
-					errorHandler.showNetworkError('noConnection');
-				} else if (err.status >= 500) {
-					errorHandler.handleApiError(
-						'search',
-						err.status,
-						'Server error searching products'
-					);
-				} else {
-					console.warn('Non-critical error searching products:', err);
-				}
-			}
+			console.error('SEARCH: Error searching products:', err);
 
 			setSearchResults([]);
-			setSearchError(err.message || 'Search failed');
+			setSearchError(
+				errorHandler?.getLastError?.()?.message ||
+					getErrorMessage('product', 'loadFailed').message
+			);
 			setHasSearched(true);
 
 			return false;

@@ -87,7 +87,11 @@
 			"guest": "Inicia sesión para ver las reseñas",
 			"login": "Iniciar sesión",
 			"error": "No pudimos cargar las reseñas.",
-			"retry": "Reintentar"
+			"retry": "Reintentar",
+			"showMore": "Mostrar más reseñas",
+			"loadingMore": "Cargando más reseñas…",
+			"count_one": "{{loaded}} de {{total}} reseña",
+			"count_other": "{{loaded}} de {{total}} reseñas"
 		},
 		"actions": {
 			"add": "Añadir a My Vanity",
