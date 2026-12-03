@@ -1,10 +1,10 @@
 // Deterministic catalog fixtures and the standard product-endpoint mocks.
 //
-// Response shapes are derived from the frontend source:
-//   - GET /products                 -> array (normalizeProductCollection)
-//   - GET /users/:id/products       -> array (readProductService.findProductsByUserId)
-//   - GET /products/search?query=.. -> array (searchProductService.searchProducts)
-//   - GET /products/:id/reviews     -> { reviews: [...] } (useReviews.loadReviews)
+// Response shapes match the paginated API contract:
+//   - GET /products                 -> ProductPageResponse
+//   - GET /users/:id/products       -> ProductPageResponse
+//   - GET /products/search?query=.. -> ProductPageResponse
+//   - GET /products/:id/reviews     -> ReviewPageResponse
 //
 // Product fields consumed by ProductCard / ProductPopup / usePublicProducts:
 //   id, name, brand, colorHex, averageRating, imageUrl, category (name + id).
@@ -141,6 +141,17 @@ const PRODUCT_DETAIL = PRODUCT_1;
 
 const EMPTY_PRODUCTS = [];
 
+// Builds the page envelope returned by list endpoints.
+function pageResponse(content, { page = 0, size = 20 } = {}) {
+  return {
+    content,
+    page,
+    size,
+    totalElements: content.length,
+    totalPages: content.length > 0 ? Math.ceil(content.length / size) : 0,
+  };
+}
+
 /**
  * Registers the standard product endpoints against the mock router.
  * Every endpoint the Dashboard can hit on load is covered; anything else the
@@ -155,18 +166,21 @@ function registerProductMocks(
     reviews = REVIEWS,
   } = {}
 ) {
-  router.get('/products', () => ({ status: 200, body: allProducts }));
+  router.get('/products', () => ({
+    status: 200,
+    body: pageResponse(allProducts),
+  }));
   router.get('/users/:userId/products', () => ({
     status: 200,
-    body: userProducts,
+    body: pageResponse(userProducts),
   }));
   router.get('/products/search', () => ({
     status: 200,
-    body: searchResults,
+    body: pageResponse(searchResults),
   }));
   router.get('/products/:productId/reviews', () => ({
     status: 200,
-    body: { reviews },
+    body: pageResponse(reviews),
   }));
 }
 
@@ -187,5 +201,6 @@ module.exports = {
   PRODUCT_6,
   productImageDataUri,
   makeProduct,
+  pageResponse,
   registerProductMocks,
 };

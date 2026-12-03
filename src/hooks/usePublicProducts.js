@@ -1,6 +1,7 @@
 import { useState, useContext, useEffect } from 'react';
 import { VanitysContext } from '../context';
 import { normalizeProductCollection } from '../utils/dashboardProducts';
+import { getErrorMessage } from '../utils/errorMessages';
 
 export const usePublicProducts = () => {
 	const [publicProducts, setPublicProducts] = useState([]);
@@ -27,6 +28,7 @@ export const usePublicProducts = () => {
 			return false;
 		}
 
+		errorHandler?.clearLastError?.();
 		setLoading(true);
 		setError(null);
 
@@ -39,6 +41,13 @@ export const usePublicProducts = () => {
 					errorHandler
 				),
 			]);
+
+			if (allProductsResult == null || userProductsResult == null) {
+				throw new Error(
+					errorHandler?.getLastError?.()?.message ||
+						getErrorMessage('product', 'loadFailed').message
+				);
+			}
 
 			const allProds = normalizeProductCollection(allProductsResult);
 			const userProds = normalizeProductCollection(userProductsResult);

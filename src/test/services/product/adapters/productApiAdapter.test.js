@@ -9,9 +9,12 @@ describe('productApiAdapter session expiry', () => {
 	let errorHandler;
 	let fetchMock;
 
-	const httpResponse = (status, body = '{}') => ({
+	const httpResponse = (status, body = '{}', headers = {}) => ({
 		ok: status >= 200 && status < 300,
 		status,
+		headers: {
+			get: (name) => headers[name] ?? null,
+		},
 		text: vi.fn().mockResolvedValue(body),
 		json: vi.fn().mockResolvedValue({}),
 	});
@@ -98,6 +101,23 @@ describe('productApiAdapter session expiry', () => {
 			500,
 			'{}',
 			token
+		);
+		expect(result).toBeNull();
+	});
+
+	it('passes Retry-After seconds to the error handler on 429', async () => {
+		fetchMock.mockResolvedValue(
+			httpResponse(429, '{}', { 'Retry-After': '42' })
+		);
+
+		const result = await productApiAdapter.get('/products', token, errorHandler);
+
+		expect(errorHandler.handleApiError).toHaveBeenCalledWith(
+			'product',
+			429,
+			'{}',
+			token,
+			42
 		);
 		expect(result).toBeNull();
 	});

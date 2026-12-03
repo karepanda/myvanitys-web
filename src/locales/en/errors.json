@@ -10,5 +10,13 @@
 		"userDataMissing": { "message": "No user data received from the authentication service.", "title": "Authentication Error" },
 		"registrationFailed": { "message": "Account creation failed. Please try registering again.", "title": "Registration Error" },
 		"userIdMissing": { "message": "Account was not created successfully. Please try again.", "title": "Registration Error" }
+	},
+	"product": {
+		"badRequest": { "message": "Invalid request. Please verify the information and try again.", "title": "Bad Request" },
+		"unauthorized": { "message": "Your session has expired. Please log in again.", "title": "Session Expired" },
+		"forbidden": { "message": "You do not have permission to access these products.", "title": "Access Denied" },
+		"rateLimited": { "message": "Too many requests. Please wait a moment and try again.", "title": "Too Many Requests" },
+		"rateLimitedRetry": { "message": "Too many requests. Please try again in {{seconds}} seconds.", "title": "Too Many Requests" },
+		"loadFailed": { "message": "We couldn’t load these products. Please try again.", "title": "Loading Error" }
 	}
 }

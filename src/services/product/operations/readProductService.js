@@ -1,15 +1,40 @@
 // services/product/operations/readProductService.js
 import { productApiAdapter } from '../adapters/productApiAdapter';
+import {
+	DEFAULT_PAGE,
+	DEFAULT_PAGE_SIZE,
+	MAX_PAGES,
+	fetchAllPages,
+	normalizePageParams,
+} from '../../../utils/pagination';
+
+const loadAllProductPages = async (endpoint, token, errorHandler) => {
+	const { items, truncated } = await fetchAllPages((page, size) =>
+		productApiAdapter.get(
+			`${endpoint}?page=${page}&size=${size}`,
+			token,
+			errorHandler
+		)
+	);
+
+	if (truncated) {
+		console.warn(
+			`Product results truncated after ${MAX_PAGES} pages for ${endpoint}`
+		);
+	}
+
+	return items;
+};
 
 export const readProductService = {
 	/**
-	 * Gets all products
+	 * Gets all products across pages
 	 * @param {string} token - Authorization token
 	 * @param {Object} errorHandler - Error handler instance
-	 * @returns {Promise<Array|null>} - Array of products or null in case of error
+	 * @returns {Promise<Array>} - Flat array of products
 	 */
 	getProducts: async (token, errorHandler) => {
-		return await productApiAdapter.get('/products', token, errorHandler);
+		return await loadAllProductPages('/products', token, errorHandler);
 	},
 
 	/**
@@ -32,7 +57,7 @@ export const readProductService = {
 	 * @param {string} token - Authorization token
 	 * @param {string} userId - User identifier to filter products
 	 * @param {Object} errorHandler - Error handler instance (optional)
-	 * @returns {Promise<Array|null>} - Array of user's products or empty array in case of error
+	 * @returns {Promise<Array>} - Flat array of the user's products
 	 */
 	findProductsByUserId: async (token, userId, errorHandler) => {
 		try {
@@ -41,13 +66,13 @@ export const readProductService = {
 				return [];
 			}
 
-			const products = await productApiAdapter.get(
+			const products = await loadAllProductPages(
 				`/users/${userId}/products`,
 				token,
 				errorHandler
 			);
 
-			return (products || []).map((product) => ({
+			return products.map((product) => ({
 				...product,
 				inUserCollection: true,
 			}));
@@ -56,7 +81,7 @@ export const readProductService = {
 				`Error in findProductsByUserId for user ${userId}:`,
 				error
 			);
-			return [];
+			throw error;
 		}
 	},
 
@@ -79,7 +104,7 @@ export const readProductService = {
 	 * Gets all products with collection status for the current user
 	 * @param {string} token - Authorization token
 	 * @param {Object} errorHandler - Error handler instance
-	 * @returns {Promise<Array|null>} - Array of products with collection status or null in case of error
+	 * @returns {Promise<Array>} - Flat array of products with collection status
 	 */
 	getAllProductsWithCollectionStatus: async (token, errorHandler) => {
 		try {
@@ -91,21 +116,14 @@ export const readProductService = {
 				return [];
 			}
 
-			// CORRECTO: Usar el endpoint /products que mapea a getAllProductsWithCollectionStatus
-			// Según tu OpenAPI spec, este GET /products devuelve productos con collection status
-			const products = await productApiAdapter.get(
-				'/products', //  Endpoint correcto según tu OpenAPI spec
+			return await loadAllProductPages(
+				'/products',
 				token,
 				errorHandler
 			);
-
-			// Return products or empty array if none
-			return products || [];
 		} catch (error) {
 			console.error(' Error in getAllProductsWithCollectionStatus:', error);
-
-			// Return empty array to avoid breaking the UI
-			return [];
+			throw error;
 		}
 	},
 
@@ -146,14 +164,21 @@ export const readProductService = {
 	/**
 	 * Gets paginated products
 	 * @param {string} token - Authorization token
-	 * @param {number} page - Page number
-	 * @param {number} size - Page size
+	 * @param {number} page - Zero-based page number
+	 * @param {number} size - Page size (1-100)
 	 * @param {Object} errorHandler - Error handler instance
 	 * @returns {Promise<Object|null>} - Paginated products response or null in case of error
 	 */
-	getProductsPaginated: async (token, page = 0, size = 10, errorHandler) => {
+	getProductsPaginated: async (
+		token,
+		page = DEFAULT_PAGE,
+		size = DEFAULT_PAGE_SIZE,
+		errorHandler
+	) => {
+		const safeParams = normalizePageParams({ page, size });
+
 		return await productApiAdapter.get(
-			`/products?page=${page}&size=${size}`,
+			`/products?page=${safeParams.page}&size=${safeParams.size}`,
 			token,
 			errorHandler
 		);

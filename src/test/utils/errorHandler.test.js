@@ -1,8 +1,9 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ErrorHandler } from '../../utils/errorHandler';
+import i18n from '../../i18n/config';
 
 describe('ErrorHandler session invalidation', () => {
 	let setShowPopup;
@@ -80,5 +81,61 @@ describe('ErrorHandler session invalidation', () => {
 		expect(setTitle).toHaveBeenCalled();
 		expect(setType).toHaveBeenCalled();
 		expect(setShowPopup).toHaveBeenCalledWith(true);
+	});
+});
+
+describe('ErrorHandler rate limiting', () => {
+	beforeEach(async () => {
+		await i18n.changeLanguage('en');
+	});
+
+	afterEach(async () => {
+		await i18n.changeLanguage('es');
+	});
+
+	it('shows a retry-later message for product 429 responses', () => {
+		const setShowPopup = vi.fn();
+		const setMessage = vi.fn();
+		const setTitle = vi.fn();
+		const setType = vi.fn();
+		const handler = new ErrorHandler(
+			setShowPopup,
+			setMessage,
+			setTitle,
+			setType
+		);
+
+		handler.handleApiError(
+			'product',
+			429,
+			'{"detail":"Rate limit exceeded"}',
+			'token-A'
+		);
+
+		expect(setMessage).toHaveBeenCalledWith(
+			'Too many requests. Please wait a moment and try again.'
+		);
+		expect(setTitle).toHaveBeenCalledWith('Too Many Requests');
+		expect(setType).toHaveBeenCalledWith('warning');
+		expect(setShowPopup).toHaveBeenCalledWith(true);
+	});
+
+	it('includes Retry-After seconds in the 429 message', () => {
+		const setShowPopup = vi.fn();
+		const setMessage = vi.fn();
+		const setTitle = vi.fn();
+		const setType = vi.fn();
+		const handler = new ErrorHandler(
+			setShowPopup,
+			setMessage,
+			setTitle,
+			setType
+		);
+
+		handler.handleApiError('product', 429, '{}', 'token-A', 20);
+
+		expect(setMessage).toHaveBeenCalledWith(
+			'Too many requests. Please try again in 20 seconds.'
+		);
 	});
 });

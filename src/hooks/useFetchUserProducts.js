@@ -1,5 +1,6 @@
 import { useState, useEffect, useContext } from 'react';
 import { VanitysContext } from '../context';
+import { getErrorMessage } from '../utils/errorMessages';
 
 export const useFetchUserProducts = () => {
 	const [products, setProducts] = useState([]);
@@ -27,6 +28,7 @@ export const useFetchUserProducts = () => {
 				return;
 			}
 
+			errorHandler?.clearLastError?.();
 			setLoading(true);
 			setError(null);
 
@@ -42,11 +44,23 @@ export const useFetchUserProducts = () => {
 					setError(null);
 				} else {
 					setProducts([]);
-					setError(null);
+					setError(
+						new Error(
+							errorHandler?.getLastError?.()?.message ||
+								getErrorMessage('product', 'loadFailed')
+									.message
+						)
+					);
 				}
 			} catch (err) {
+				console.error('Error loading user products:', err);
 				setProducts([]);
-				setError(err);
+				setError(
+					new Error(
+						errorHandler?.getLastError?.()?.message ||
+							getErrorMessage('product', 'loadFailed').message
+					)
+				);
 			} finally {
 				setLoading(false);
 			}

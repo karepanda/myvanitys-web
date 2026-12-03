@@ -64,6 +64,7 @@
   },
   "errors": {
     "loading": "Error loading reviews",
+    "loadFailed": "We couldn’t load the reviews. Please try again.",
     "creating": "Error adding the review",
     "updating": "Error updating the review",
     "deleting": "Error deleting the review"

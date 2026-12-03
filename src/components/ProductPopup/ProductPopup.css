@@ -36,7 +36,14 @@
 .productPopup__reviews--stars { display: flex; gap: 3px; color: var(--color-star); }
 .productPopup__reviews--text { margin-top: var(--space-3); color: var(--color-text); font-size: var(--font-size-sm); line-height: 1.55; }
 .productPopup__reviews--date, .productPopup__reviews--encouragement { margin-top: var(--space-2); color: var(--color-text-subtle); font-size: var(--font-size-xs); }
-.productPopup__reviews--loading, .productPopup__reviews--noReviews { padding: var(--space-8) var(--space-4); color: var(--color-text-subtle); font-size: var(--font-size-sm); text-align: center; }
+.productPopup__reviews--loading, .productPopup__reviews--noReviews, .productPopup__reviews--guest, .productPopup__reviews--error { padding: var(--space-8) var(--space-4); color: var(--color-text-subtle); font-size: var(--font-size-sm); text-align: center; }
+.productPopup__reviews--error { color: var(--color-text); }
+.productPopup__reviews--guest button, .productPopup__reviews--error button, .productPopup__reviews--moreButton { margin-top: var(--space-4); min-height: 40px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill); background: var(--color-pink-strong); color: #ffffff; font-weight: 700; cursor: pointer; }
+.productPopup__reviews--guest button:disabled, .productPopup__reviews--error button:disabled, .productPopup__reviews--moreButton:disabled { cursor: wait; opacity: 0.7; }
+.productPopup__reviews--count { padding: var(--space-2) 0; color: var(--color-text-subtle); font-size: var(--font-size-xs); text-align: right; }
+.productPopup__reviews--more { display: flex; flex-direction: column; align-items: center; padding-bottom: var(--space-4); }
+.productPopup__reviews--moreError { margin-top: var(--space-3); color: var(--color-text); font-size: var(--font-size-sm); text-align: center; }
+.productPopup__reviews--moreButton { margin-top: var(--space-3); }
 .productPopup__add { display: flex; padding: var(--space-4) var(--space-5) max(var(--space-6), env(safe-area-inset-bottom)); justify-content: center; border-radius: 0; }
 .productPopup__add button { width: 100%; min-height: 48px; border: 0; border-radius: var(--radius-pill); background: var(--color-coral); color: var(--color-surface); font-weight: 700; cursor: pointer; }
 .productPopup__add--button { background: var(--color-pink-strong) !important; color: #ffffff !important; }

@@ -84,10 +84,15 @@ const Dashboard = () => {
 	}, [mode]);
 
 	useEffect(() => {
-		if (mode === 'add-products' && !publicHasLoaded && !publicLoading) {
+		if (
+			mode === 'add-products' &&
+			!publicHasLoaded &&
+			!publicLoading &&
+			!publicError
+		) {
 			loadPublicProducts();
 		}
-	}, [mode, publicHasLoaded, publicLoading]);
+	}, [mode, publicHasLoaded, publicLoading, publicError]);
 
 	useEffect(() => {
 		if (mode !== 'search') return;

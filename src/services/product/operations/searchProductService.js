@@ -1,6 +1,11 @@
 // services/product/operations/searchProductService.js
 import { productApiAdapter } from '../adapters/productApiAdapter';
 import { normalizeProductCollection } from '../../../utils/dashboardProducts';
+import {
+	MAX_PAGES,
+	fetchAllPages,
+	normalizePageParams,
+} from '../../../utils/pagination';
 
 export const searchProductService = {
 	/**
@@ -9,32 +14,39 @@ export const searchProductService = {
 	 * @param {string} query - Search query string
 	 * @param {Object} options - Additional search options (category, price range, etc.)
 	 * @param {Object} errorHandler - Error handler instance
-	 * @returns {Promise<Array|null>} - Array of matching products or null in case of error
+	 * @returns {Promise<Array>} - Flat array of matching products
 	 */
 	searchProducts: async (token, query, options = {}, errorHandler) => {
-		try {
-			// Validate required parameters
-			if (!token || !query) {
-				console.warn('Missing token or query for searchProducts');
-				return [];
+		// Validate required parameters
+		if (!token || !query) {
+			console.warn('Missing token or query for searchProducts');
+			return [];
+		}
+
+		// Validate minimum query length as per API spec
+		if (query.trim().length < 2) {
+			console.warn('Search query must be at least 2 characters long');
+			return [];
+		}
+
+		console.log(`🔍 Searching products with query: "${query}"`);
+
+		const searchParams = new URLSearchParams();
+		searchParams.append('query', query.trim());
+
+		const { page, size, ...filters } = options;
+		Object.entries(filters).forEach(([key, value]) => {
+			if (value !== undefined && value !== null && value !== '') {
+				searchParams.append(key, value);
 			}
+		});
 
-			// Validate minimum query length as per API spec
-			if (query.trim().length < 2) {
-				console.warn('Search query must be at least 2 characters long');
-				return [];
-			}
-
-			console.log(`🔍 Searching products with query: "${query}"`);
-
-			const searchParams = new URLSearchParams();
-			searchParams.append('query', query.trim());
-
-			Object.entries(options).forEach(([key, value]) => {
-				if (value !== undefined && value !== null && value !== '') {
-					searchParams.append(key, value);
-				}
-			});
+		// Explicit page/size requests keep single-page semantics but are validated
+		// before reaching the API.
+		if (page !== undefined || size !== undefined) {
+			const safeParams = normalizePageParams({ page, size });
+			searchParams.append('page', safeParams.page);
+			searchParams.append('size', safeParams.size);
 
 			const response = await productApiAdapter.get(
 				`/products/search?${searchParams.toString()}`,
@@ -42,14 +54,36 @@ export const searchProductService = {
 				errorHandler
 			);
 
-			const products = normalizeProductCollection(response);
-			console.log(`✅ Search completed. Found ${products.length} products`);
+			if (response === null || response === undefined) {
+				throw new Error(`Failed to load search page ${safeParams.page}`);
+			}
 
-			return products;
-		} catch (error) {
-			console.error(`❌ Error in searchProducts for query "${query}":`, error);
-			return [];
+			return normalizeProductCollection(response);
 		}
+
+		const { items, truncated } = await fetchAllPages(
+			(pageIndex, pageSize) => {
+				const pageParams = new URLSearchParams(searchParams);
+				pageParams.append('page', pageIndex);
+				pageParams.append('size', pageSize);
+
+				return productApiAdapter.get(
+					`/products/search?${pageParams.toString()}`,
+					token,
+					errorHandler
+				);
+			}
+		);
+
+		if (truncated) {
+			console.warn(
+				`Search results truncated after ${MAX_PAGES} pages for query "${query.trim()}"`
+			);
+		}
+
+		console.log(`✅ Search completed. Found ${items.length} products`);
+
+		return items;
 	},
 
 	/**
