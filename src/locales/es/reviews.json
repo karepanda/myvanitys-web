@@ -64,6 +64,7 @@
   },
   "errors": {
     "loading": "Error al cargar las reseñas",
+    "loadFailed": "No pudimos cargar las reseñas. Inténtalo de nuevo.",
     "creating": "Error al añadir la reseña",
     "updating": "Error al actualizar la reseña",
     "deleting": "Error al eliminar la reseña"

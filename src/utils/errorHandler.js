@@ -10,6 +10,7 @@ export class ErrorHandler {
 		this.invalidatedToken = null;
 		// Lets callers avoid replacing an error already shown during an operation.
 		this.messageCount = 0;
+		this.lastError = null;
 	}
 
 	setSessionExpiredHandler(handler) {
@@ -18,6 +19,14 @@ export class ErrorHandler {
 
 	resetSessionInvalidation() {
 		this.invalidatedToken = null;
+	}
+
+	clearLastError() {
+		this.lastError = null;
+	}
+
+	getLastError() {
+		return this.lastError;
 	}
 
 	
@@ -32,11 +41,11 @@ export class ErrorHandler {
 	}
 
 	
-	handleApiError(category, status, errorText, token = null) {
-		const errorInfo = getErrorMessage(category, status);
+	handleApiError(category, status, errorText, token = null, retryAfter = null) {
+		const errorInfo = getErrorMessage(category, status, { retryAfter });
 
 		
-		if (errorText) {
+		if (errorText && !errorInfo.translated) {
 			try {
 				const errorData = JSON.parse(errorText);
 				if (errorData.message) {
@@ -53,6 +62,7 @@ export class ErrorHandler {
 			this.onSessionExpired(token);
 		}
 
+		this.lastError = { ...errorInfo, category, status, retryAfter };
 		this.showErrorMessage(errorInfo.message, errorInfo.title, errorInfo.type);
 
 		return errorInfo;

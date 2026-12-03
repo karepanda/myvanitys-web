@@ -100,6 +100,69 @@ describe('useReviews paginated reads', () => {
 		});
 	});
 
+	it('sets an error state when the reviews request fails', async () => {
+		productFacade.getProductReviews.mockResolvedValue(null);
+
+		const { result } = renderHook(
+			() => useReviews('product-1', 'token-1'),
+			{ wrapper }
+		);
+
+		await act(async () => {
+			await result.current.loadReviews();
+		});
+
+		expect(result.current.reviews).toEqual([]);
+		expect(result.current.error).toBe('errors.loadFailed');
+		expect(result.current.loading).toBe(false);
+	});
+
+	it('ignores a stale response after the product changes', async () => {
+		let resolveFirst;
+		const firstRequest = new Promise((resolve) => {
+			resolveFirst = resolve;
+		});
+		productFacade.getProductReviews
+			.mockImplementationOnce(() => firstRequest)
+			.mockResolvedValueOnce({
+				content: [{ id: 'second' }],
+				page: 0,
+				size: 20,
+				totalElements: 1,
+				totalPages: 1,
+			});
+
+		const { result, rerender } = renderHook(
+			({ productId }) => useReviews(productId, 'token-1'),
+			{ wrapper, initialProps: { productId: 'product-1' } }
+		);
+
+		act(() => {
+			result.current.loadReviews();
+		});
+
+		rerender({ productId: 'product-2' });
+
+		await act(async () => {
+			await result.current.loadReviews();
+		});
+
+		expect(result.current.reviews).toEqual([{ id: 'second' }]);
+
+		await act(async () => {
+			resolveFirst({
+				content: [{ id: 'first' }],
+				page: 0,
+				size: 20,
+				totalElements: 1,
+				totalPages: 1,
+			});
+			await firstRequest;
+		});
+
+		expect(result.current.reviews).toEqual([{ id: 'second' }]);
+	});
+
 	it('validates pagination parameters and requires a token', async () => {
 		productFacade.getProductReviews.mockResolvedValue({ content: [] });
 

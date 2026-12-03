@@ -83,7 +83,11 @@
 		"reviews": {
 			"loading": "Cargando reseñas...",
 			"empty": "Este producto no tiene reseñas disponibles.",
-			"encouragement": "¡Sé la primera persona en reseñar este producto!"
+			"encouragement": "¡Sé la primera persona en reseñar este producto!",
+			"guest": "Inicia sesión para ver las reseñas",
+			"login": "Iniciar sesión",
+			"error": "No pudimos cargar las reseñas.",
+			"retry": "Reintentar"
 		},
 		"actions": {
 			"add": "Añadir a My Vanity",

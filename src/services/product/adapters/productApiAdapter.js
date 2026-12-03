@@ -3,6 +3,23 @@ import { apiUtils } from '../../../utils/apiUtils';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+const parseRetryAfter = (response) => {
+	const header = response.headers?.get?.('Retry-After');
+	if (!header) return null;
+
+	const seconds = Number(header);
+	if (Number.isFinite(seconds) && seconds >= 0) {
+		return Math.ceil(seconds);
+	}
+
+	const date = Date.parse(header);
+	if (!Number.isNaN(date)) {
+		return Math.max(0, Math.ceil((date - Date.now()) / 1000));
+	}
+
+	return null;
+};
+
 /**
  * Adapter to connect to the product API
  * Handles HTTP communication and basic error handling
@@ -74,9 +91,20 @@ const handleResponse = async (
 ) => {
 	if (!response.ok) {
 		const errorText = await response.text().catch(() => '');
+		const retryAfter = parseRetryAfter(response);
 
 		if (errorHandler) {
-			errorHandler.handleApiError('product', response.status, errorText, token);
+			if (retryAfter === null) {
+				errorHandler.handleApiError('product', response.status, errorText, token);
+			} else {
+				errorHandler.handleApiError(
+					'product',
+					response.status,
+					errorText,
+					token,
+					retryAfter
+				);
+			}
 		}
 
 		console.error(`Product ${operation} error: ${response.status}`);

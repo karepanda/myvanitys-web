@@ -83,7 +83,11 @@
 		"reviews": {
 			"loading": "Loading reviews...",
 			"empty": "This product has no reviews available.",
-			"encouragement": "Be the first to review this product!"
+			"encouragement": "Be the first to review this product!",
+			"guest": "Log in to see the reviews",
+			"login": "Log in",
+			"error": "We couldn’t load the reviews.",
+			"retry": "Try again"
 		},
 		"actions": {
 			"add": "Add to My Vanity",

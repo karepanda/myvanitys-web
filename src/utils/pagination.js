@@ -1,6 +1,7 @@
 export const DEFAULT_PAGE = 0;
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 100;
+export const MAX_PAGES = 10;
 
 const toInteger = (value) => {
 	if (typeof value === 'number' && Number.isFinite(value)) {
@@ -57,4 +58,41 @@ export const getPageMeta = (value) => {
 			totalElements === null ? 0 : Math.max(0, totalElements),
 		totalPages: totalPages === null ? 0 : Math.max(0, totalPages),
 	};
+};
+
+export const fetchAllPages = async (fetchPage) => {
+	const items = [];
+	let page = 0;
+	let totalPages = 1;
+
+	while (page < MAX_PAGES) {
+		const response = await fetchPage(page, MAX_PAGE_SIZE);
+
+		if (response === null || response === undefined) {
+			throw new Error(`Failed to load page ${page}`);
+		}
+
+		if (Array.isArray(response)) {
+			items.push(...response);
+			return { items, truncated: false };
+		}
+
+		items.push(...getPageContent(response));
+
+		if (page === 0) {
+			const { totalPages: reportedTotalPages } = getPageMeta(response);
+			totalPages =
+				Number.isInteger(reportedTotalPages) && reportedTotalPages > 0
+					? reportedTotalPages
+					: 1;
+		}
+
+		page += 1;
+
+		if (page >= totalPages) {
+			return { items, truncated: false };
+		}
+	}
+
+	return { items, truncated: true };
 };

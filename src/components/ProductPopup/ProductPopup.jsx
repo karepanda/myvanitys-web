@@ -23,12 +23,15 @@ const ProductPopup = () => {
 		isAuthenticated,
 		toggleCreateReviewPopup,
 		userToken,
+		toggleModalLogin,
 	} = useContext(VanitysContext);
 
-	const { reviews, loading: reviewsLoading, loadReviews } = useReviews(
-		selectedProduct?.id,
-		userToken
-	);
+	const {
+		reviews,
+		loading: reviewsLoading,
+		error: reviewsError,
+		loadReviews,
+	} = useReviews(selectedProduct?.id, userToken);
 
 	useEffect(() => {
 		if (selectedProduct?.id && userToken) loadReviews();
@@ -40,6 +43,11 @@ const ProductPopup = () => {
 	const category = getCategoryName(selectedProduct);
 	const color = getSafeHexColor(selectedProduct.colorHex);
 	const productImage = getProductImage(selectedProduct);
+
+	const handleGuestLogin = () => {
+		toggleProductPopup();
+		toggleModalLogin?.();
+	};
 
 	return (
 		<>
@@ -69,11 +77,35 @@ const ProductPopup = () => {
 				</section>
 
 				<section className='productPopup__reviews'>
-					{reviewsLoading ? (
+					{!userToken ? (
+						<div className='productPopup__reviews--guest'>
+							<p>{t('popup.reviews.guest')}</p>
+							<button
+								type='button'
+								className='productPopup__reviews--login'
+								onClick={handleGuestLogin}
+							>
+								{t('popup.reviews.login')}
+							</button>
+						</div>
+					) : reviewsLoading ? (
 						<p className='productPopup__reviews--loading'>
 							{t('popup.reviews.loading')}
 						</p>
-					) : displayReviews && displayReviews.length > 0 ? (
+					) : reviewsError ? (
+						<div
+							className='productPopup__reviews--error'
+							role='alert'
+						>
+							<p>{reviewsError || t('popup.reviews.error')}</p>
+							<button
+								type='button'
+								onClick={() => loadReviews()}
+							>
+								{t('popup.reviews.retry')}
+							</button>
+						</div>
+					) : displayReviews.length > 0 ? (
 						displayReviews.map((review) => (
 							<div
 								key={review.id}

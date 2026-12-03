@@ -1,5 +1,5 @@
 // hooks/useReviews.js
-import { useState, useCallback, useContext } from 'react';
+import { useState, useCallback, useContext, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { productFacade } from '../services/product/productFacade';
 import { VanitysContext } from '../context';
@@ -11,20 +11,31 @@ import {
   normalizePageParams,
 } from '../utils/pagination';
 
+const createEmptyPagination = () => ({
+  page: DEFAULT_PAGE,
+  size: DEFAULT_PAGE_SIZE,
+  totalElements: 0,
+  totalPages: 0,
+});
+
 export const useReviews = (productId, token) => {
   const { t } = useTranslation('reviews');
   const context = useContext(VanitysContext);
   const errorHandler = context?.errorHandler ?? null;
   const [reviews, setReviews] = useState([]);
-  const [pagination, setPagination] = useState({
-    page: DEFAULT_PAGE,
-    size: DEFAULT_PAGE_SIZE,
-    totalElements: 0,
-    totalPages: 0,
-  });
+  const [pagination, setPagination] = useState(createEmptyPagination);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    requestIdRef.current += 1;
+    setReviews([]);
+    setPagination(createEmptyPagination());
+    setError(null);
+    setLoading(false);
+  }, [productId]);
 
   /**
    * Loads a page of reviews for the product
@@ -32,8 +43,11 @@ export const useReviews = (productId, token) => {
   const loadReviews = useCallback(async (params = {}) => {
     if (!productId || !token) return;
 
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     const pageParams = normalizePageParams(params);
 
+    errorHandler?.clearLastError?.();
     setLoading(true);
     setError(null);
 
@@ -45,16 +59,31 @@ export const useReviews = (productId, token) => {
         errorHandler
       );
 
+      if (requestId !== requestIdRef.current) return;
+
       if (result) {
         setReviews(getPageContent(result));
         setPagination(getPageMeta(result));
+      } else {
+        setReviews([]);
+        setError(
+          errorHandler?.getLastError?.()?.message ||
+            t('errors.loadFailed')
+        );
       }
     } catch (err) {
-      const errorMessage = err.response?.data?.detail || err.message || t('errors.loading');
-      setError(errorMessage);
+      if (requestId !== requestIdRef.current) return;
+
+      setReviews([]);
+      setError(
+        errorHandler?.getLastError?.()?.message ||
+          t('errors.loadFailed')
+      );
       console.error('Error loading reviews:', err);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [productId, token, errorHandler, t]);
 

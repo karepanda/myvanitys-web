@@ -99,18 +99,15 @@ export const errorMessages = {
   // Category for product-related errors
   product: {
     400: {
-      message: 'Invalid request. Please verify the information and try again.',
-      title: 'Bad Request',
+      key: 'product.badRequest',
       type: 'warning'
     },
     401: {
-      message: 'Your session has expired. Please log in again.',
-      title: 'Session Expired',
+      key: 'product.unauthorized',
       type: 'warning'
     },
     403: {
-      message: 'You do not have permission to access these products.',
-      title: 'Access Denied',
+      key: 'product.forbidden',
       type: 'warning'
     },
     404: {
@@ -119,8 +116,7 @@ export const errorMessages = {
       type: 'warning'
     },
     429: {
-      message: 'Too many requests. Please wait a moment and try again.',
-      title: 'Too Many Requests',
+      key: 'product.rateLimited',
       type: 'warning'
     },
     500: {
@@ -142,6 +138,10 @@ export const errorMessages = {
       message: 'No products found associated with your account.',
       title: 'No Products',
       type: 'info'
+    },
+    loadFailed: {
+      key: 'product.loadFailed',
+      type: 'warning'
     }
   },
 
@@ -213,25 +213,48 @@ export const errorMessages = {
 };
 
 // Utility function to get error message by category and code
-export const getErrorMessage = (category, code) => {
+export const getErrorMessage = (category, code, options = {}) => {
   if (!errorMessages[category]) {
     return errorMessages.generic.default;
   }
 
   const errorInfo = errorMessages[category][code] || errorMessages[category].default || errorMessages.generic.default;
 
-  if (category !== 'auth' || !errorInfo.key) {
-    return errorInfo;
+  if (category === 'auth' && errorInfo.key) {
+    const translationKey = errorInfo.key
+      .replace(/^AUTH_/, '')
+      .toLowerCase()
+      .replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+
+    return {
+      message: i18n.t(`errors:auth.${translationKey}.message`),
+      title: i18n.t(`errors:auth.${translationKey}.title`),
+      type: errorInfo.type
+    };
   }
 
-  const translationKey = errorInfo.key
-    .replace(/^AUTH_/, '')
-    .toLowerCase()
-    .replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+  if (errorInfo.key) {
+    const retryAfter = Number(options.retryAfter);
+    const hasRetryAfter =
+      options.retryAfter !== null &&
+      options.retryAfter !== undefined &&
+      options.retryAfter !== '' &&
+      Number.isFinite(retryAfter) &&
+      retryAfter >= 0;
+    const translationKey =
+      code === 429 && hasRetryAfter
+        ? 'product.rateLimitedRetry'
+        : errorInfo.key;
 
-  return {
-    message: i18n.t(`errors:auth.${translationKey}.message`),
-    title: i18n.t(`errors:auth.${translationKey}.title`),
-    type: errorInfo.type
-  };
+    return {
+      message: i18n.t(`errors:${translationKey}.message`, {
+        seconds: hasRetryAfter ? Math.ceil(retryAfter) : undefined
+      }),
+      title: i18n.t(`errors:${translationKey}.title`),
+      type: errorInfo.type,
+      translated: true
+    };
+  }
+
+  return errorInfo;
 };

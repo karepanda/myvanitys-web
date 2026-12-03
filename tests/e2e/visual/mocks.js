@@ -75,6 +75,7 @@ function createMockRouter() {
       return route.fulfill({
         status,
         contentType: 'application/json',
+        headers: result?.headers,
         body,
       });
     }

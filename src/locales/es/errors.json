@@ -10,5 +10,13 @@
 		"userDataMissing": { "message": "El servicio de autenticación no devolvió datos del usuario.", "title": "Error de autenticación" },
 		"registrationFailed": { "message": "No se pudo crear la cuenta. Intenta registrarte de nuevo.", "title": "Error de registro" },
 		"userIdMissing": { "message": "La cuenta no se creó correctamente. Inténtalo de nuevo.", "title": "Error de registro" }
+	},
+	"product": {
+		"badRequest": { "message": "La solicitud no es válida. Verifica la información e inténtalo de nuevo.", "title": "Solicitud incorrecta" },
+		"unauthorized": { "message": "Tu sesión ha caducado. Inicia sesión de nuevo.", "title": "Sesión caducada" },
+		"forbidden": { "message": "No tienes permiso para acceder a estos productos.", "title": "Acceso denegado" },
+		"rateLimited": { "message": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.", "title": "Demasiadas solicitudes" },
+		"rateLimitedRetry": { "message": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} segundos.", "title": "Demasiadas solicitudes" },
+		"loadFailed": { "message": "No pudimos cargar estos productos. Inténtalo de nuevo.", "title": "Error de carga" }
 	}
 }
