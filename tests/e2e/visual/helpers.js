@@ -22,6 +22,11 @@ async function openExplore(page) {
   ).toBeVisible();
 }
 
+async function openProfile(page) {
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
+}
+
 // Waits until a product card (whose accessible name embeds the product name)
 // is visible, confirming the grid has finished loading.
 async function waitForProductCard(page, name) {
@@ -34,5 +39,6 @@ module.exports = {
   openMyVanity,
   openSearch,
   openExplore,
+  openProfile,
   waitForProductCard,
 };

@@ -131,7 +131,22 @@
 		"close": "Close profile",
 		"goToVanity": "Go to My Vanity’s",
 		"createProduct": "Create Product",
-		"logout": "Log out"
+		"logout": "Log out",
+		"myReviews": {
+			"button": "My reviews",
+			"title": "My reviews",
+			"back": "Back",
+			"listLabel": "Your reviews",
+			"count": "{{loaded}} of {{total}} reviews",
+			"loading": "Loading your reviews...",
+			"empty": "You haven’t written any reviews yet. Reviews appear here after you add them from a product.",
+			"retry": "Try again",
+			"showMore": "Show more reviews",
+			"loadingMore": "Loading more...",
+			"imageAlt": "Image of {{name}}",
+			"noImage": "No product image available",
+			"rating": "Rated {{rating}} out of 5"
+		}
 	},
 	"welcomePopup": {
 		"eyebrow": "You’re all set",

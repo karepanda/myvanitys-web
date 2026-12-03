@@ -63,6 +63,13 @@ test('Profile screen renders', async ({ page, router }) => {
 
   await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Visual Tester' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'My reviews', exact: true })
+  ).toBeVisible();
+  await expect(page.getByText('My favorite foundation.')).not.toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Show more reviews' })
+  ).not.toBeVisible();
 
   await expect(page).toHaveScreenshot('profile-screen');
 });

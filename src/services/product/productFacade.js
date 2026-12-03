@@ -42,9 +42,9 @@ export const productFacade = {
 	// Reviews
 	addReviewToProduct: reviewService.addReviewToProduct,
 	getProductReviews: reviewService.getProductReviews,
+	getMyReviews: reviewService.getMyReviews,
 	updateReview: reviewService.updateReview,
 	deleteReview: reviewService.deleteReview,
-	getUserReviews: reviewService.getUserReviews,
 };
 
 export default productFacade;

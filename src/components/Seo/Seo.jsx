@@ -9,6 +9,7 @@ const pages = {
 	'/privacy': { title: "Privacy Policy | My Vanity's", description: "Learn how My Vanity's collects, uses and protects your personal information.", index: true },
 	'/terms': { title: "Terms of Use | My Vanity's", description: "Read the terms that apply when you create and use a My Vanity's account.", index: true },
 	'/dashboard': { title: "My Vanity | My Vanity's", description: 'Manage your personal beauty collection.', index: false },
+	'/my-reviews': { title: "My Reviews | My Vanity's", description: 'Review the products you have written about.', index: false },
 	'/callback': { title: "Signing in | My Vanity's", description: 'Completing your secure sign-in.', index: false },
 };
 
