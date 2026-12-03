@@ -60,13 +60,32 @@ export const getPageMeta = (value) => {
 	};
 };
 
-export const fetchAllPages = async (fetchPage) => {
+const createAbortError = () => {
+	if (typeof DOMException !== 'undefined') {
+		return new DOMException('The operation was aborted.', 'AbortError');
+	}
+
+	const error = new Error('The operation was aborted.');
+	error.name = 'AbortError';
+	return error;
+};
+
+export const fetchAllPages = async (fetchPage, options = {}) => {
+	const signal = options?.signal;
 	const items = [];
 	let page = 0;
 	let totalPages = 1;
 
 	while (page < MAX_PAGES) {
+		if (signal?.aborted) {
+			throw createAbortError();
+		}
+
 		const response = await fetchPage(page, MAX_PAGE_SIZE);
+
+		if (signal?.aborted) {
+			throw createAbortError();
+		}
 
 		if (response === null || response === undefined) {
 			throw new Error(`Failed to load page ${page}`);

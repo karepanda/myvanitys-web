@@ -100,7 +100,7 @@ const Dashboard = () => {
 		if (query.length < 2 || query === lastSearchQuery || isSearching) return;
 		setSearchText(query);
 		searchProducts(query);
-	}, [mode, searchParams, lastSearchQuery, isSearching, setSearchText]);
+	}, [mode, searchParams, lastSearchQuery, isSearching, setSearchText, searchProducts]);
 
 	const modeProducts = mode === 'search' ? searchResults : mode === 'add-products' ? publicProducts : userProducts;
 	const error = mode === 'search' ? searchError : mode === 'add-products' ? publicError : userError;
