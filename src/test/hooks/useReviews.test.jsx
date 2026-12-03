@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import 'react';
 import { VanitysContext } from '../../context';
-import { useReviews } from '../../hooks/useReviews';
+import { useReviews } from '../../hooks';
 import { productFacade } from '../../services/product/productFacade';
 
 vi.mock('react-i18next', async (importOriginal) => {

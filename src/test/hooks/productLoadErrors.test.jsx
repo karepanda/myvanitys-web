@@ -5,8 +5,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import 'react';
 import { VanitysContext } from '../../context';
-import { usePublicProducts } from '../../hooks/usePublicProducts';
-import { useFetchUserProducts } from '../../hooks/useFetchUserProducts';
+import { usePublicProducts } from '../../hooks';
+import { useFetchUserProducts } from '../../hooks';
 
 const apiResponse = {
 	token: 'token-1',
