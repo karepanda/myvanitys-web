@@ -91,6 +91,41 @@ describe('fetchAllPages', () => {
 		expect(result).toEqual({ items: products, truncated: false });
 	});
 
+	it('does not request any page when the signal is already aborted', async () => {
+		const controller = new AbortController();
+		controller.abort();
+		const fetchPage = vi.fn();
+
+		await expect(
+			fetchAllPages(fetchPage, { signal: controller.signal })
+		).rejects.toMatchObject({ name: 'AbortError' });
+		expect(fetchPage).not.toHaveBeenCalled();
+	});
+
+	it('stops requesting further pages when the signal is aborted mid-flight', async () => {
+		const controller = new AbortController();
+		let resolveFirst;
+		const fetchPage = vi
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						resolveFirst = resolve;
+					})
+			)
+			.mockResolvedValue(pageOf([{ id: '2' }], 1, 3));
+
+		const promise = fetchAllPages(fetchPage, {
+			signal: controller.signal,
+		});
+
+		controller.abort();
+		resolveFirst(pageOf([{ id: '1' }], 0, 3));
+
+		await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+		expect(fetchPage).toHaveBeenCalledTimes(1);
+	});
+
 	it('treats a legacy plain array as a single page', async () => {
 		const products = [{ id: '1' }, { id: '2' }];
 		const fetchPage = vi.fn().mockResolvedValue(products);

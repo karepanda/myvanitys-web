@@ -107,6 +107,68 @@ describe('searchProductService paginated search', () => {
 		).rejects.toThrow('Failed to load page 1');
 	});
 
+	it('forwards the abort signal without adding it to the query string', async () => {
+		const controller = new AbortController();
+		productApiAdapter.get.mockResolvedValue({
+			content: [],
+			page: 0,
+			size: 100,
+			totalElements: 0,
+			totalPages: 0,
+		});
+
+		await searchProductService.searchProducts(
+			token,
+			'lip',
+			{ signal: controller.signal },
+			errorHandler
+		);
+
+		expect(productApiAdapter.get).toHaveBeenCalledWith(
+			'/products/search?query=lip&page=0&size=100',
+			token,
+			errorHandler
+		);
+	});
+
+	it('stops requesting search pages when the signal is aborted', async () => {
+		const controller = new AbortController();
+		let resolveFirst;
+		productApiAdapter.get
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						resolveFirst = resolve;
+					})
+			)
+			.mockResolvedValue({
+				content: [{ id: '2' }],
+				page: 1,
+				size: 100,
+				totalElements: 2,
+				totalPages: 2,
+			});
+
+		const promise = searchProductService.searchProducts(
+			token,
+			'lip',
+			{ signal: controller.signal },
+			errorHandler
+		);
+
+		controller.abort();
+		resolveFirst({
+			content: [{ id: '1' }],
+			page: 0,
+			size: 100,
+			totalElements: 2,
+			totalPages: 2,
+		});
+
+		await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+		expect(productApiAdapter.get).toHaveBeenCalledTimes(1);
+	});
+
 	it('returns an empty list for an empty search page', async () => {
 		productApiAdapter.get.mockResolvedValue({
 			content: [],

@@ -270,6 +270,37 @@ myvanitys-web/
 | DELETE | `/products/{productId}/reviews/{reviewId}` | Delete a review                                               | Yes           | [`reviewService.js`](../src/services/product/operations/reviewService.js#L109)              |
 | GET    | `/user/reviews`                            | Get current user's reviews (optional page/limit)              | Yes           | [`reviewService.js`](../src/services/product/operations/reviewService.js#L134)              |
 
+### [FRONTEND] Product Page Reads
+
+Product collection endpoints return a page envelope `{ content, page, size, totalElements, totalPages }`. The catalog, vanity, collection-status and search flows load **all** pages through [`fetchAllPages`](../src/utils/pagination.js):
+
+- Requests are sequential with `size=100` (the API maximum) and stop after `MAX_PAGES = 10` (at most 1000 items).
+- Truncation at the page cap is only reported with `console.warn`; it is not surfaced as an error.
+- A failed page throws and no partial data is returned to the caller.
+
+### [FRONTEND] Review Reads
+
+`GET /products/{productId}/reviews` requires a bearer token and accepts `size` (not `limit`). [`ProductPopup`](../src/components/ProductPopup/ProductPopup.jsx) loads reviews through [`useReviews`](../src/hooks/useReviews.js):
+
+- The first page is loaded when an authenticated product popup opens.
+- "Show more reviews" appends the next page using the previous page metadata.
+- If the next page fails, the already loaded reviews are kept and an inline retry is shown.
+- A request-id guard ignores stale responses, for example after switching products.
+- Guests never call the endpoint and see a login message instead.
+- `ReviewResponse` has no `userId` field.
+
+### [FRONTEND] Error Handling
+
+- HTTP `400`, `401`, `403` and `429` are mapped to localized error messages in Spanish and English through [`errorMessages.js`](../src/utils/errorMessages.js).
+- [`productApiAdapter`](../src/services/product/adapters/productApiAdapter.js) parses the `Retry-After` header and the shown message includes the wait time when the header is present.
+- A failed load is never rendered as an empty list: the data hooks expose an error state with a retry action.
+
+### Known Gaps
+
+- [`ProductCard`](../src/components/ProductCard/ProductCard.jsx) has no review count because `ProductResponse` no longer embeds reviews; `averageRating` still works.
+- [`ProductReviews.jsx`](../src/components/ProductReviews/ProductReviews.jsx) and `getUserReviews` are unused and target endpoints that do not exist in the backend (`DELETE /products/{id}/reviews/{reviewId}`, `/user/reviews`).
+- There are no pagination controls beyond "Show more reviews".
+
 ## 8. Code Quality & Linting Standards
 
 ### Linter Configuration

@@ -34,7 +34,7 @@ export const searchProductService = {
 		const searchParams = new URLSearchParams();
 		searchParams.append('query', query.trim());
 
-		const { page, size, ...filters } = options;
+		const { page, size, signal, ...filters } = options;
 		Object.entries(filters).forEach(([key, value]) => {
 			if (value !== undefined && value !== null && value !== '') {
 				searchParams.append(key, value);
@@ -72,7 +72,8 @@ export const searchProductService = {
 					token,
 					errorHandler
 				);
-			}
+			},
+			{ signal }
 		);
 
 		if (truncated) {

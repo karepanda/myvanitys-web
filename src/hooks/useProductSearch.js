@@ -1,5 +1,5 @@
 // src/hooks/useProductSearch.js
-import { useState, useContext } from 'react';
+import { useState, useContext, useCallback, useRef } from 'react';
 import { VanitysContext } from '../context';
 import { productFacade } from '../services/product/productFacade';
 import { normalizeProductCollection } from '../utils/dashboardProducts';
@@ -12,11 +12,13 @@ export const useProductSearch = () => {
 	const [searchError, setSearchError] = useState(null);
 	const [hasSearched, setHasSearched] = useState(false);
 	const [lastSearchQuery, setLastSearchQuery] = useState('');
+	const requestIdRef = useRef(0);
+	const abortControllerRef = useRef(null);
 
 	const { apiResponse, authInitialized, errorHandler } =
 		useContext(VanitysContext);
 
-	const searchProducts = async (query, options = {}) => {
+	const searchProducts = useCallback(async (query, options = {}) => {
 		console.log('🔍 SEARCH: Starting search...');
 
 		if (!query || query.trim().length < 2) {
@@ -30,6 +32,13 @@ export const useProductSearch = () => {
 			return false;
 		}
 
+		const requestId = requestIdRef.current + 1;
+		requestIdRef.current = requestId;
+
+		abortControllerRef.current?.abort();
+		const controller = new AbortController();
+		abortControllerRef.current = controller;
+
 		console.log(`🚀 SEARCH: Starting search for: "${query}"`);
 		errorHandler?.clearLastError?.();
 		setIsSearching(true);
@@ -40,9 +49,11 @@ export const useProductSearch = () => {
 			const results = await productFacade.searchProducts(
 				apiResponse.token,
 				query.trim(),
-				options,
+				{ ...options, signal: controller.signal },
 				errorHandler
 			);
+
+			if (requestId !== requestIdRef.current) return false;
 
 			const searchResults = normalizeProductCollection(results);
 
@@ -55,6 +66,13 @@ export const useProductSearch = () => {
 
 			return true;
 		} catch (err) {
+			if (
+				requestId !== requestIdRef.current ||
+				err?.name === 'AbortError'
+			) {
+				return false;
+			}
+
 			console.error('SEARCH: Error searching products:', err);
 
 			setSearchResults([]);
@@ -66,9 +84,12 @@ export const useProductSearch = () => {
 
 			return false;
 		} finally {
-			setIsSearching(false);
+			if (requestId === requestIdRef.current) {
+				abortControllerRef.current = null;
+				setIsSearching(false);
+			}
 		}
-	};
+	}, [apiResponse?.token, authInitialized, errorHandler]);
 
 	/**
 	 * Search products by category
