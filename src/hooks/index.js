@@ -16,3 +16,4 @@ export { useDeleteProduct } from './useDeleteProduct';
 
 // Hooks for reviews
 export { useReviews } from './useReviews';
+export { useMyReviews } from './useMyReviews';

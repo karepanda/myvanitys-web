@@ -68,6 +68,34 @@ export const reviewService = {
   },
 
   /**
+   * Gets the reviews written by the authenticated user
+   * @param {string} token - Authorization token
+   * @param {Object} params - Query parameters
+   * @param {number} params.page - Zero-based page number (optional)
+   * @param {number} params.size - Number of reviews per page (optional)
+   * @param {Object} errorHandler - Error handler instance
+   * @returns {Promise<Object|null>} - Review page envelope or null in case of error
+   */
+  getMyReviews: async (token, params = {}, errorHandler) => {
+    if (!token) {
+      console.warn('Missing token for getMyReviews');
+      return null;
+    }
+
+    const { page, size } = normalizePageParams(params);
+    const queryParams = new URLSearchParams();
+
+    queryParams.append('page', page);
+    queryParams.append('size', size);
+
+    return await productApiAdapter.get(
+      `/users/me/reviews?${queryParams.toString()}`,
+      token,
+      errorHandler
+    );
+  },
+
+  /**
    * Updates a review
    * @param {string} token - Authorization token
    * @param {string} productId - Product identifier
@@ -119,28 +147,5 @@ export const reviewService = {
     );
     
     return result !== null;
-  },
-
-  /**
-   * Gets user's reviews
-   * @param {string} token - Authorization token
-   * @param {Object} params - Query parameters
-   * @param {number} params.page - Page number (optional)
-   * @param {number} params.limit - Number of reviews per page (optional)
-   * @param {Object} errorHandler - Error handler instance
-   * @returns {Promise<Object|null>} - User reviews or null in case of error
-   */
-  getUserReviews: async (token, params = {}, errorHandler) => {
-    const queryParams = new URLSearchParams();
-    
-    if (params.page) queryParams.append('page', params.page);
-    if (params.limit) queryParams.append('limit', params.limit);
-    
-    const queryString = queryParams.toString();
-    const endpoint = queryString 
-      ? `/user/reviews?${queryString}`
-      : `/user/reviews`;
-
-    return await productApiAdapter.get(endpoint, token, errorHandler);
   }
 };

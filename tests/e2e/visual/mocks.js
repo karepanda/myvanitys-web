@@ -8,6 +8,54 @@
 // Matches any API request path, regardless of host/port/scheme.
 const API_PATH = /\/api\/v1\//;
 
+const MY_REVIEWS_PAGE_ONE = [
+  {
+    id: 'visual-my-review-0001',
+    rating: 5,
+    comment: 'My favorite foundation.',
+    createdAt: '2026-08-21T09:15:00.000Z',
+    productId: 'visual-product-0001',
+    productName: 'Radiant Silk Foundation',
+    productBrand: 'Lumière',
+    productImageUrl: null,
+  },
+  {
+    id: 'visual-my-review-0002',
+    rating: 4,
+    comment: 'Beautiful palette, a little powdery.',
+    createdAt: '2026-08-18T18:40:00.000Z',
+    productId: 'visual-product-0002',
+    productName: 'Luxe Eyeshadow Palette',
+    productBrand: 'Aurora',
+    productImageUrl: null,
+  },
+];
+
+const MY_REVIEWS_PAGE_TWO = [
+  {
+    id: 'visual-my-review-0003',
+    rating: 5,
+    comment: 'The perfect red lip.',
+    createdAt: '2026-08-12T12:00:00.000Z',
+    productId: 'visual-product-0003',
+    productName: 'Velvet Matte Lipstick',
+    productBrand: 'Rouge',
+    productImageUrl: null,
+  },
+  {
+    id: 'visual-my-review-0004',
+    rating: 3,
+    comment: 'Lovely blush for everyday.',
+    createdAt: '2026-08-05T08:30:00.000Z',
+    productId: 'visual-product-0004',
+    productName: 'Dewy Cream Blush',
+    productBrand: 'Lumière',
+    productImageUrl: null,
+  },
+];
+
+const MY_REVIEWS_TOTAL = MY_REVIEWS_PAGE_ONE.length + MY_REVIEWS_PAGE_TWO.length;
+
 // Third-party hosts that must never be hit (Google Fonts / Analytics).
 const EXTERNAL_HOST =
   /(fonts\.googleapis\.com|fonts\.gstatic\.com|googletagmanager\.com|google-analytics\.com)$/;
@@ -141,8 +189,61 @@ async function disableAnimations(page) {
   });
 }
 
+/**
+ * Registers the authenticated user's review endpoint.
+ *
+ * Supports the deterministic first/second pages, an empty page, and failures
+ * on either page. Rate-limited responses expose Retry-After so the application
+ * can render the localized retry message.
+ */
+function registerMyReviewsMocks(
+  router,
+  {
+    firstPage = MY_REVIEWS_PAGE_ONE,
+    secondPage = MY_REVIEWS_PAGE_TWO,
+    totalElements = MY_REVIEWS_TOTAL,
+    totalPages = 2,
+    firstPageError = null,
+    secondPageError = null,
+    retryAfter = '30',
+  } = {}
+) {
+  router.get('/users/me/reviews', (params, { url }) => {
+    const page = Number(url.searchParams.get('page') ?? 0);
+    const size = Number(url.searchParams.get('size') ?? 20);
+    const error = page === 0 ? firstPageError : secondPageError;
+
+    if (error) {
+      return {
+        status: error.status,
+        body: { detail: error.detail ?? 'Request failed' },
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Expose-Headers': 'Retry-After',
+          ...(error.retryAfter ? { 'Retry-After': retryAfter } : {}),
+        },
+      };
+    }
+
+    return {
+      status: 200,
+      body: {
+        content: page === 0 ? firstPage : page === 1 ? secondPage : [],
+        page,
+        size,
+        totalElements,
+        totalPages,
+      },
+    };
+  });
+}
+
 module.exports = {
   createMockRouter,
   blockExternalRequests,
   disableAnimations,
+  registerMyReviewsMocks,
+  MY_REVIEWS_PAGE_ONE,
+  MY_REVIEWS_PAGE_TWO,
+  MY_REVIEWS_TOTAL,
 };

@@ -57,6 +57,15 @@ const UserProfile = () => {
 							{t('userProfile.createProduct')}
 						</button>
 						<button
+							className='userProfile__buttons--myReviews'
+							onClick={() => {
+								toggleUserProfile();
+								navigate('/my-reviews');
+							}}
+						>
+							{t('userProfile.myReviews.button')}
+						</button>
+						<button
 							className='userProfile__buttons--logOut'
 							onClick={() => {
 								logout();

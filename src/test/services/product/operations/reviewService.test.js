@@ -8,6 +8,60 @@ vi.mock('../../../../services/product/adapters/productApiAdapter', () => ({
 	},
 }));
 
+describe('reviewService.getMyReviews', () => {
+	const token = 'test-token';
+	const errorHandler = {};
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('requests the authenticated user reviews with normalized pagination', async () => {
+		productApiAdapter.get.mockResolvedValue({
+			content: [],
+			page: 0,
+			size: 100,
+			totalElements: 0,
+			totalPages: 0,
+		});
+
+		await reviewService.getMyReviews(
+			token,
+			{ page: -1, size: 500 },
+			errorHandler
+		);
+
+		expect(productApiAdapter.get).toHaveBeenCalledWith(
+			'/users/me/reviews?page=0&size=100',
+			token,
+			errorHandler
+		);
+	});
+
+	it('uses the API defaults when pagination parameters are omitted', async () => {
+		productApiAdapter.get.mockResolvedValue({ content: [] });
+
+		await reviewService.getMyReviews(token);
+
+		expect(productApiAdapter.get).toHaveBeenCalledWith(
+			'/users/me/reviews?page=0&size=20',
+			token,
+			undefined
+		);
+	});
+
+	it('does not call the API without a token', async () => {
+		await expect(reviewService.getMyReviews(null, { page: 0 })).resolves.toBeNull();
+
+		expect(productApiAdapter.get).not.toHaveBeenCalled();
+	});
+});
+
 describe('reviewService.getProductReviews', () => {
 	const token = 'test-token';
 	const errorHandler = {};

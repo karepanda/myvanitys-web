@@ -1,0 +1,167 @@
+.myReviews {
+	margin: 0 0 var(--space-2);
+	padding: var(--space-4);
+	border: 1px solid var(--color-border-soft);
+	border-radius: var(--radius-md);
+	background: var(--color-surface);
+}
+
+.myReviews__count {
+	margin-bottom: var(--space-3);
+	color: var(--color-text-subtle);
+	font-size: var(--font-size-xs);
+	text-align: right;
+}
+
+.myReviews__list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	padding-right: var(--space-1);
+	list-style: none;
+}
+
+.myReviews__item {
+	display: flex;
+	gap: var(--space-3);
+	padding-bottom: var(--space-3);
+	border-bottom: 1px solid var(--color-border-soft);
+}
+
+.myReviews__item:last-child {
+	padding-bottom: 0;
+	border-bottom: 0;
+}
+
+.myReviews__image {
+	display: grid;
+	width: 58px;
+	height: 58px;
+	flex: 0 0 auto;
+	place-items: center;
+	overflow: hidden;
+	border: 1px solid var(--color-border-soft);
+	border-radius: var(--radius-sm);
+	background: var(--color-background);
+	color: var(--color-text-subtle);
+}
+
+.myReviews__image img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.myReviews__image svg {
+	width: 24px;
+	height: 24px;
+	opacity: 0.55;
+}
+
+.myReviews__content {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+}
+
+.myReviews__productName {
+	font-size: var(--font-size-sm);
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+.myReviews__brand {
+	color: var(--color-text-subtle);
+	font-size: var(--font-size-xs);
+}
+
+.myReviews__meta {
+	display: flex;
+	margin-top: var(--space-1);
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+}
+
+.myReviews__stars {
+	display: flex;
+	gap: 2px;
+	color: var(--color-star);
+}
+
+.myReviews__date {
+	color: var(--color-text-subtle);
+	font-size: var(--font-size-xs);
+	white-space: nowrap;
+}
+
+.myReviews__comment {
+	margin-top: var(--space-2);
+	color: var(--color-text-muted);
+	font-size: var(--font-size-sm);
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.myReviews__status,
+.myReviews__empty {
+	margin-top: var(--space-3);
+	padding: var(--space-3) var(--space-2);
+	color: var(--color-text-subtle);
+	font-size: var(--font-size-sm);
+	text-align: center;
+}
+
+.myReviews__error {
+	margin-top: var(--space-3);
+	text-align: center;
+}
+
+.myReviews__error p {
+	color: var(--color-danger);
+	font-size: var(--font-size-sm);
+	line-height: 1.5;
+}
+
+.myReviews__more {
+	display: flex;
+	margin-top: var(--space-3);
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+.myReviews__moreError {
+	color: var(--color-danger);
+	font-size: var(--font-size-xs);
+	text-align: center;
+}
+
+.myReviews__retry,
+.myReviews__moreButton {
+	min-height: 40px;
+	padding: 0 var(--space-5);
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: var(--color-pink-strong);
+	color: var(--color-surface);
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.myReviews__retry {
+	margin-top: var(--space-3);
+}
+
+.myReviews__retry:focus-visible,
+.myReviews__moreButton:focus-visible {
+	outline: 3px solid var(--color-focus);
+	outline-offset: 2px;
+}
+
+.myReviews__retry:disabled,
+.myReviews__moreButton:disabled {
+	cursor: wait;
+	opacity: 0.7;
+}
