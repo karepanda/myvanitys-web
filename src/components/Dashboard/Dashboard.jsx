@@ -6,12 +6,9 @@ import { Categories } from '../Categories/Categories';
 import { ProductCard } from '../ProductCard/ProductCard';
 import { SortControl } from '../SortControl/SortControl';
 import { Modal } from '../Modal/Modal';
-import { CreateProductPopup } from '../CreateProductPopup/CreateProductPopup';
 import { CreateReviewPopup } from '../CreateReviewPopup/CreateReviewPopup';
 import { DeleteModal } from '../DeleteModal/DeleteModal';
 import { ProductPopup } from '../ProductPopup/ProductPopup';
-import { UserProfile } from '../UserProfile/UserProfile';
-import { Notification } from '../Notification/Notification';
 import { VanitysContext } from '../../context';
 import { useFetchUserProducts, usePublicProducts } from '../../hooks';
 import { useProductSearch } from '../../hooks/useProductSearch';
@@ -37,14 +34,11 @@ const Dashboard = () => {
 		searchText,
 		setSearchText,
 		handleSearch,
-		showCreateProductPopup,
 		showCreateReviewPopup,
 		toggleCreateReviewPopup,
 		reviewProductId,
 		showProductPopup,
 		toggleProductPopup,
-		showUserProfile,
-		showNotification,
 		handleAddToVanity,
 		isAdding,
 		deleteProduct,
@@ -229,12 +223,9 @@ const Dashboard = () => {
 				)}
 			</main>
 
-			{showCreateProductPopup && <Modal><CreateProductPopup /></Modal>}
 			{showProductPopup && <Modal><ProductPopup /></Modal>}
 			{showCreateReviewPopup && reviewProductId && <Modal><CreateReviewPopup productId={reviewProductId} /></Modal>}
 			{deleteTarget && <Modal><DeleteModal productName={deleteTarget.name} onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} /></Modal>}
-			{showUserProfile && <Modal><UserProfile /></Modal>}
-			{showNotification && <Notification />}
 		</div>
 	);
 };

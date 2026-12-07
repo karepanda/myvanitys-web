@@ -16,7 +16,7 @@ const items = [
 const DashboardNavigation = () => {
 	const { t } = useTranslation('common');
 	const { toggleCreateProductPopup, toggleUserProfile } = useContext(VanitysContext);
-	const [searchParams, setSearchParams] = useSearchParams();
+	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
 	const location = useLocation();
 
@@ -30,9 +30,9 @@ const DashboardNavigation = () => {
 				: null;
 
 	const changeMode = (nextMode) => {
-		if (nextMode === 'search') setSearchParams({ mode: 'search' });
-		else if (nextMode === 'add-products') setSearchParams({ mode: 'add-products' });
-		else navigate('/dashboard');
+		if (nextMode === 'search' || nextMode === 'add-products') {
+			navigate(`/dashboard?mode=${nextMode}`);
+		} else navigate('/dashboard');
 	};
 
 	const handleClick = (id) => {

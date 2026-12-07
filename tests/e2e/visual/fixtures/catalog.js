@@ -172,7 +172,7 @@ function registerProductMocks(
   }));
   router.get('/users/:userId/products', () => ({
     status: 200,
-    body: pageResponse(userProducts),
+    body: pageResponse(typeof userProducts === 'function' ? userProducts() : userProducts),
   }));
   router.get('/products/search', () => ({
     status: 200,
