@@ -7,14 +7,11 @@ import './MainContent.responsive.css';
 import homeIllustration from '../../assets/home_illustration.optimized.png';
 import createProduct from '../../assets/CreateProduct.optimized.png';
 import { VanitysContext } from '../../context/index';
-import { Modal } from '../Modal/Modal';
-import { UserProfile } from '../UserProfile/UserProfile';
 import { useTranslation } from 'react-i18next';
 
 export const Main = () => {
 	const { t } = useTranslation('common');
 	const {
-		showUserProfile,
 		apiResponse,
 		authInitialized,
 		toggleModalLogin,
@@ -71,11 +68,6 @@ export const Main = () => {
 				</div>
 			</section>
 
-			{showUserProfile && (
-				<Modal>
-					<UserProfile />
-				</Modal>
-			)}
 		</div>
 	);
 };

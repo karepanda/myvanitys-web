@@ -11,6 +11,9 @@ import { PublicFooter } from '../components/PublicFooter/PublicFooter';
 import { Seo } from '../components/Seo/Seo';
 import { CookieBanner } from '../components/CookieBanner/CookieBanner';
 import { useTranslation } from 'react-i18next';
+import { CreateProductPopup } from '../components/CreateProductPopup/CreateProductPopup';
+import { UserProfile } from '../components/UserProfile/UserProfile';
+import { Notification } from '../components/Notification/Notification';
 import './App.css';
 
 const AppContent = () => {
@@ -25,6 +28,9 @@ const AppContent = () => {
 		apiResponse,
 		authInitialized,
 		showCookieBanner,
+		showCreateProductPopup,
+		showUserProfile,
+		showNotification,
 	} = useContext(VanitysContext);
 
 	const isCallback = location.pathname === '/callback';
@@ -42,6 +48,13 @@ const AppContent = () => {
 			{!isCallback && !isAuthenticated && authInitialized && <Navbar />}
 			{!isCallback && isAuthenticated && <DashboardNavigation />}
 			<AppRoutes />
+			{!isCallback && isAuthenticated && showCreateProductPopup && (
+				<Modal><CreateProductPopup /></Modal>
+			)}
+			{!isCallback && isAuthenticated && showUserProfile && (
+				<Modal><UserProfile /></Modal>
+			)}
+			{!isCallback && isAuthenticated && showNotification && <Notification />}
 			{showPublicFooter && <PublicFooter />}
 			{showMissingFieldsPopup && (
 				<Modal>
