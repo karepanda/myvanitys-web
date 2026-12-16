@@ -59,6 +59,9 @@ export const initializeAnalytics = () => {
 	window.gtag('config', measurementId, {
 		allow_google_signals: false,
 		allow_ad_personalization_signals: false,
+		...(window.location.pathname === '/callback' ? {
+			page_location: `${window.location.origin}${window.location.pathname}`,
+		} : {}),
 	});
 
 	const script = document.createElement('script');

@@ -251,28 +251,6 @@ const VanitysProvider = ({ children }) => {
 		toggleCreateReviewPopup();
 	};
 
-	const handleAuthentication = async () => {
-		if (apiResponse?.token) {
-			return apiResponse;
-		}
-
-		setLoading(true);
-		try {
-			const userData = await authService.handleAuthentication(errorHandler);
-			setLoading(false);
-
-			if (userData) {
-				updateAuthData(userData);
-			}
-
-			return userData;
-		} catch (error) {
-			console.error('Error during authentication:', error);
-			setLoading(false);
-			return null;
-		}
-	};
-
 	const initiateLogin = () => {
 		authService.initiateGoogleAuth('login');
 	};
@@ -608,7 +586,6 @@ const VanitysProvider = ({ children }) => {
 				errorHandler,
 
 				// Authentication
-				handleAuthentication,
 				initiateLogin,
 				initiateRegister,
 				logout,

@@ -69,8 +69,6 @@ docker compose up
 | Variable                 | Description                                                       | Default / Dev Value                      |
 |--------------------------|-------------------------------------------------------------------|------------------------------------------|
 | `VITE_API_URL`           | Base URL for the Spring Boot backend API                          | `http://localhost:8080/myvanitys/api/v1` |
-| `VITE_REDIRECT_URI`      | OAuth2 callback URL that Google redirects to after authentication | `http://localhost:5173/callback`         |
-| `VITE_GOOGLE_CLIENT_ID`  | Google OAuth2 client ID for the frontend                          | Set in a local `.env` file               |
 | `VITE_GA_MEASUREMENT_ID` | Optional Google Analytics measurement ID                          | Empty                                    |
 | `PORT`                   | Nginx listen port inside the container (Docker only)              | `80`                                     |
 | `CSP_REPORT_ONLY`        | `true` emits `Content-Security-Policy-Report-Only`; `false` enforces | `true`                                 |
@@ -78,9 +76,9 @@ docker compose up
 | `CSP_REPORT_URI`         | Optional `report-uri` endpoint to collect CSP violations          | Empty                                    |
 
 Copy [`.env.example`](../.env.example) to `.env` and customize the values
-locally. All `.env*` files are ignored except the example. The frontend only
-receives the public Google client ID; the OAuth client secret is server-side
-configuration. For the root Compose stack, supply `GOOGLE_CLIENT_SECRET`
+locally. All `.env*` files are ignored except the example. Google OAuth client
+ID, client secret, and callback URL are server-side configuration, not frontend
+build variables. For the root Compose stack, supply `GOOGLE_CLIENT_SECRET`
 through the shell or an ignored `.env` file so it is passed only to the API
 container.
 
@@ -169,7 +167,6 @@ myvanitys-web/
 │   ├── services/
 │   │   ├── auth/
 │   │   │   ├── authService.js          # Orchestrates Google OAuth flow (login vs register)
-│   │   │   ├── googleAuthAdapter.js    # Builds redirect URL, parses callback code
 │   │   │   ├── loginService.js         # POST /auth/google
 │   │   │   └── registerService.js      # POST /auth/register
 │   │   └── product/
@@ -203,7 +200,7 @@ myvanitys-web/
 - **Adapter Pattern:** [`productApiAdapter.js`](../src/services/product/adapters/productApiAdapter.js) abstracts the HTTP transport (fetch + headers + error handling) behind `get`, `post`, `put`, `delete` methods. All product operations use this adapter.
 - **Context/Provider Pattern:** [`VanitysProvider`](../src/context/index.jsx) wraps the entire app and exposes auth state, UI modal flags, and all product CRUD functions via React Context. This avoids prop drilling across 20+ components.
 - **Refresh Trigger Pattern:** Two integer state variables (`productsRefreshTrigger`, `publicProductsRefreshTrigger`) are incremented after mutations. Custom hooks (`useFetchUserProducts`, `usePublicProducts`) include them in their `useEffect` dependency arrays, causing automatic re-fetch without manual invalidation.
-- **Strategy Pattern (Auth):** [`authService.handleAuthentication()`](../src/services/auth/authService.js#L17) inspects the OAuth2 `state` parameter to dispatch to either `loginService` or `registerService`, allowing the same Google redirect to serve two flows.
+- **Strategy Pattern (Auth):** [`AuthCallbackHandler`](../src/components/Auth/AuthCallbackHandler.jsx) dispatches to `loginService` or `registerService` using the mode saved in session storage. OAuth `state` is an opaque backend-issued value, not the mode.
 
 ### [FRONTEND] Component Tree
 
@@ -366,7 +363,7 @@ npx vitest run src/test/services/product/operations/createProductService.test.js
 ### Containerization
 
 - **Dockerfile:** ([`Dockerfile`](../Dockerfile)) Multi-stage build:
-  1. **Stage 1 (build):** `node:22-alpine` — copies source, runs `npm ci`, injects build-time ARGs (`VITE_API_URL`, `VITE_REDIRECT_URI`, `VITE_GOOGLE_CLIENT_ID`, `VITE_GA_MEASUREMENT_ID`) as ENV, runs `npm run build` to produce static `dist/`.
+  1. **Stage 1 (build):** `node:22-alpine` — copies source, runs `npm ci`, injects build-time ARGs (`VITE_API_URL`, `VITE_GA_MEASUREMENT_ID`) as ENV, runs `npm run build` to produce static `dist/`.
   2. **Stage 2 (serve):** `nginx:alpine` — copies `dist/` to `/usr/share/nginx/html`, installs `gettext` for `envsubst`, then runs [`docker-entrypoint.sh`](../docker-entrypoint.sh), which substitutes `$PORT` and the CSP variables into the nginx templates and starts nginx.
 
 - **Nginx Configuration:** ([`nginx.conf.template`](../nginx.conf.template) + [`security-headers.conf.template`](../security-headers.conf.template))
@@ -398,14 +395,15 @@ docker build -t myvanitys-web .   # Build frontend Docker image only
 ## 11. Authentication Flow
 
 1. User clicks "Login" or "Register" in the [`Navbar`](../src/components/Navbar/Navbar.jsx).
-2. [`authService.initiateGoogleAuth(mode)`](../src/services/auth/authService.js#L8) calls [`googleAuthAdapter.redirectToGoogleOAuth()`](../src/services/auth/googleAuthAdapter.js#L3), which builds and navigates to: `https://accounts.google.com/o/oauth2/v2/auth?client_id=...&redirect_uri=...&response_type=code&scope=...&state=login|register`.
-3. After consent, Google redirects to `/callback?code=...&state=...`.
-4. [`AuthCallbackHandler`](../src/components/Auth/AuthCallbackHandler.jsx) calls [`authService.handleAuthentication()`](../src/services/auth/authService.js#L17) which parses the code and state.
-5. Based on `state`, dispatches to:
-   - `loginService.authenticate(code)` → `POST /auth/google` → returns `{ token, user }`
-   - `registerService.register(code)` → `POST /auth/register` → returns `{ userId, email, name, isNewUser: true }`
-6. On success, [`updateAuthData()`](../src/context/index.jsx#L118) saves to React context and `localStorage.vanitys_auth`, then navigates to `/dashboard`.
-7. New users see the [`WelcomePopup`](../src/components/WelcomePopup/WelcomePopup.jsx) once (controlled by `sessionStorage.welcomeShow`).
+2. [`authService.initiateGoogleAuth(mode)`](../src/services/auth/authService.js) saves `login` or `register` in `sessionStorage.myvanitys_oauth_mode`, then navigates to `GET {VITE_API_URL}/auth/oauth/start?mode=login|register`.
+3. The API creates the OAuth transaction, sets its binding cookie, and redirects to Google. OAuth client configuration, random state, and PKCE belong to the backend.
+4. After consent, Google redirects to `/callback?code=...&state=...`. [`AuthCallbackHandler`](../src/components/Auth/AuthCallbackHandler.jsx) reads `code`, opaque `state`, and any `error` before clearing the URL, before service or analytics calls. Callback analytics initialization also uses a query-free `page_location`.
+5. The component retains the original mode in component state before `readAndClearAuthMode()` removes it from session storage. It dispatches by that mode, never by OAuth `state`:
+   - `loginService.authenticate(code, state, errorHandler)` sends `POST /auth/google` with `{ code, state }`.
+   - `registerService.register(code, state, errorHandler)` sends `POST /auth/register` with `{ authProvider: 'google', authCode: code, state, registrationDate }`.
+   Both requests use `credentials: 'include'` to send the transaction cookie and omit the Authorization header. Local smoke tests require HTTPS or same-site frontend/API cookie settings.
+6. A `400` returns only `{ restartRequired: true }`. The callback shows localized session-expired text and a "Try again" button; only clicking it starts a fresh transaction in the original mode. A login `401` offers a new registration flow instead of reusing the consumed code.
+7. Login success saves `{ token, user, expiresAt }` through [`updateAuthData()`](../src/context/index.jsx) to context and `localStorage.vanitys_auth`, then navigates to `/dashboard`. Registration success shows the welcome popup and returns to the login flow.
 
 ## 12. Dashboard Modes
 

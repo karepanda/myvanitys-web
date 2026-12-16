@@ -23,6 +23,7 @@
   },
   "scripts": {
     "start": "vite",
+    "lint": "eslint .",
     "build": "vite build",
     "serve": "vite preview",
     "test": "vitest run",
