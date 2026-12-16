@@ -19,9 +19,6 @@ const Popup = ({
 	const { initiateLogin, initiateRegister } = useContext(VanitysContext);
 
 	const redirectToGoogleOAuth = () => {
-		console.log('Popup Auth mode:', authMode);
-
-		// Use context-specific functions according to mode
 		if (authMode === 'login') {
 			initiateLogin();
 		} else if (authMode === 'register') {
@@ -35,8 +32,6 @@ const Popup = ({
 		if (e && e.stopPropagation) {
 			e.stopPropagation();
 		}
-
-		console.log(`Closing ${authMode} popup`);
 
 		if (typeof closeFunction === 'function') {
 			closeFunction();

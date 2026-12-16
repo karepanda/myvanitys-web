@@ -1,56 +1,55 @@
 // services/auth/authService.js
-import { googleAuthAdapter } from './googleAuthAdapter';
 import { loginService } from './loginService';
 import { registerService } from './registerService';
-import { getErrorMessage } from '../../utils/errorMessages';
+
+const OAUTH_MODE_STORAGE_KEY = 'myvanitys_oauth_mode';
 
 export const authService = {
   initiateGoogleAuth: (authMode) => {
-
-    googleAuthAdapter.redirectToGoogleOAuth(
-      import.meta.env.VITE_REDIRECT_URI,
-      import.meta.env.VITE_GOOGLE_CLIENT_ID,
-      authMode
-    );
+    sessionStorage.setItem(OAUTH_MODE_STORAGE_KEY, authMode);
+    const apiUrl = import.meta.env.VITE_API_URL;
+    window.location.assign(`${apiUrl}/auth/oauth/start?mode=${authMode}`);
   },
-  
+
+  readAndClearAuthMode: () => {
+    const mode = sessionStorage.getItem(OAUTH_MODE_STORAGE_KEY);
+    sessionStorage.removeItem(OAUTH_MODE_STORAGE_KEY);
+    return mode;
+  },
+
   handleAuthentication: async (errorHandler) => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const code = urlParams.get('code');
+    const state = urlParams.get('state');
+    const error = urlParams.get('error');
 
-    
-    const { code, state } = googleAuthAdapter.getAuthorizationCode();
-    
+    const mode = authService.readAndClearAuthMode();
 
-    
-    if (!code) {
-      console.error('No authorization code found in URL');
-      console.error('Current URL:', window.location.href);
-      console.error('URL search params:', window.location.search);
-      
+    if (error || !code || !state) {
       if (errorHandler) {
-        const errorInfo = getErrorMessage('auth', 'noToken');
-        console.error('Showing error message:', errorInfo);
-        errorHandler.showErrorMessage(
-          errorInfo.message,
-          errorInfo.title,
-          errorInfo.type
-        );
+        errorHandler.showGenericError();
       }
       return null;
     }
-    
-    const authMode = state || 'login';
-    
+
+    if (!mode) {
+      if (errorHandler) {
+        errorHandler.showGenericError();
+      }
+      return null;
+    }
+
     let result = null;
-    
-    if (authMode === 'register') {
+
+    if (mode === 'register') {
       try {
-        result = await registerService.register(code, errorHandler);
+        result = await registerService.register(code, state, errorHandler);
       } catch {
         result = null;
       }
     } else {
       try {
-        result = await loginService.authenticate(code, errorHandler);
+        result = await loginService.authenticate(code, state, errorHandler);
       } catch {
         result = null;
       }

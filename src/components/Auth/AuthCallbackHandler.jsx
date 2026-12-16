@@ -1,18 +1,14 @@
-import  { useContext, useEffect, useState, useRef } from 'react';
+import { useContext, useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { VanitysContext } from '../../context';
 import { authService } from '../../services/auth/authService';
+import { loginService } from '../../services/auth/loginService';
+import { registerService } from '../../services/auth/registerService';
 import { getJwtExpiration } from '../../utils/jwt';
 import { trackEvent } from '../../services/analytics/googleAnalytics';
 import './Auth.css';
 
-/**
- * Component exclusively responsible for processing the authentication callback
- * Handles both LOGIN (with auth) and REGISTER (user creation only) flows
- * @param {Object} props - Component props
- * @param {string} [props.redirectTo='/dashboard'] - Path to redirect after successful auth
- */
 const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 	const { t } = useTranslation('auth');
 	const {
@@ -32,6 +28,26 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 
 	const navigate = useNavigate();
 
+	const clearUrlParams = () => {
+		if (window.history && window.history.replaceState) {
+			window.history.replaceState({}, document.title, window.location.pathname);
+		}
+	};
+
+	const showGenericErrorAndStop = () => {
+		setProcessingAuth(false);
+		if (errorHandler) {
+			errorHandler.showGenericError();
+		}
+	};
+
+	const restartFlow = (mode) => {
+		if (errorHandler) {
+			errorHandler.showGenericError();
+		}
+		authService.initiateGoogleAuth(mode);
+	};
+
 	useEffect(() => {
 		const processAuthCode = async () => {
 			if (hasProcessed.current) {
@@ -40,108 +56,88 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 
 			hasProcessed.current = true;
 
-			try {
+			clearUrlParams();
 
-				const urlParams = new URLSearchParams(window.location.search);
+			const urlParams = new URLSearchParams(window.location.search);
+			const error = urlParams.get('error');
+			const code = urlParams.get('code');
+			const state = urlParams.get('state');
 
-				for (const [key, value] of urlParams.entries()) {
-					console.log(`  ${key}: ${value}`);
-				}
+			if (error || !code || !state) {
+				showGenericErrorAndStop();
+				return;
+			}
 
-				const state = urlParams.get('state');
-				const isRegistration = state === 'register';
+			const mode = authService.readAndClearAuthMode();
 
+			if (!mode) {
+				showGenericErrorAndStop();
+				return;
+			}
 
+			setProcessingMessage(
+				mode === 'register'
+					? t('callback.creatingAccount')
+					: t('callback.loggingIn')
+			);
 
-				// Update processing message based on flow
-				setProcessingMessage(
-					isRegistration ? t('callback.creatingAccount') : t('callback.loggingIn')
-				);
+			let result = null;
 
+			if (mode === 'register') {
+				result = await registerService.register(code, state, errorHandler);
+			} else {
+				result = await loginService.authenticate(code, state, errorHandler);
+			}
 
+			if (!result) {
+				setProcessingAuth(false);
+				return;
+			}
 
-				const result = await authService.handleAuthentication(errorHandler);
+			if (result.restartRequired) {
+				setProcessingAuth(false);
+				restartFlow(mode);
+				return;
+			}
 
+			if (!mode.startsWith('register') && result.requiresRegistration) {
+				setRequiresRegistration(true);
+				setProcessingAuth(false);
+				return;
+			}
 
-				if (window.history && window.history.replaceState) {
-					window.history.replaceState(
-						{},
-						document.title,
-						window.location.pathname
-					);
-				}
+			trackEvent(mode === 'register' ? 'sign_up' : 'login', {
+				method: 'google',
+			});
 
-				if (!result) {
-					console.error(
-						'Authentication/Registration failed - no data returned'
-					);
+			if (mode === 'register' && result.requiresLogin) {
+				setShowWelcomePopup(true);
 
-					// Use ErrorHandler for proper error display
-					if (isRegistration) {
-						errorHandler.handleApiError(
-							'auth',
-							'registrationFailed',
-							'User registration failed'
-						);
-					} else {
-						errorHandler.handleApiError(
-							'auth',
-							'withoutUserData',
-							'Login failed'
-						);
-					}
-
+				setTimeout(() => {
 					setProcessingAuth(false);
-					return;
-				}
+					navigate('/');
 
-				// Login flow: the Google account has no MyVanitys account yet.
-				// Stop the login flow and guide the user to register instead.
-				if (!isRegistration && result.requiresRegistration) {
-					setRequiresRegistration(true);
-					setProcessingAuth(false);
-					return;
-				}
-
-				trackEvent(isRegistration ? 'sign_up' : 'login', {
-					method: 'google',
-				});
-
-
-				if (isRegistration && result.requiresLogin) {
-
-					setShowWelcomePopup(true);
-
-					// Navigate to home after showing welcome popup
 					setTimeout(() => {
-						setProcessingAuth(false);
-						navigate('/');
+						if (setShowModalLogin) {
+							setShowModalLogin(true);
+						}
+					}, 1500);
+				}, 2000);
 
-						// Show login modal after arriving at home
-						setTimeout(() => {
-							if (setShowModalLogin) {
+				return;
+			}
 
-								setShowModalLogin(true);
-							}
-						}, 1500);
-					}, 2000);
-
-					return;
-				}
-
-
-				if (!result.token) {
-					console.error('No token returned from authentication service');
+			if (!result.token) {
+				if (errorHandler) {
 					errorHandler.handleApiError(
 						'auth',
 						'withoutToken',
 						'Authentication token missing'
 					);
-					setProcessingAuth(false);
-					return;
 				}
-
-
+				setProcessingAuth(false);
+				return;
+			}
 
 			const jwtExp = getJwtExpiration(result.token);
 			const authData = {
@@ -156,26 +152,17 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 				expiresAt: jwtExp || Date.now() + 30 * 24 * 60 * 60 * 1000,
 			};
 
-
 			updateAuthData(authData);
 
-			// Navigate to dashboard
 			setTimeout(() => {
 				setProcessingAuth(false);
 				navigate(redirectTo);
 			}, 1000);
-			} catch {
-
-				// Use ErrorHandler for proper error display
-				errorHandler.showGenericError();
-				setProcessingAuth(false);
-			}
 		};
 
 		processAuthCode();
 	}, []);
 
-	// If we are processing authentication, show spinner
 	if (processingAuth) {
 		return (
 			<div className='auth-callback'>
@@ -190,7 +177,6 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 		);
 	}
 
-	// The Google account is not registered yet; guide the user to create one.
 	if (requiresRegistration) {
 		return (
 			<div className='auth-callback'>
@@ -215,7 +201,6 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 		);
 	}
 
-	// If we reach here, there was an error but it was already handled by errorHandler
 	return (
 		<div className='auth-callback'>
 			<div className='auth-callback__error'>

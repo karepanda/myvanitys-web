@@ -2,41 +2,45 @@
 import { apiUtils } from '../../utils/apiUtils';
 
 export const loginService = {
-  authenticate: async (authCode, errorHandler) => {
+  authenticate: async (authCode, state, errorHandler) => {
     const API_URL = import.meta.env.VITE_API_URL;
-    
+
     const authUrl = `${API_URL}/auth/google`;
-    
+
     try {
-      if (!authCode) {
-        console.error('No auth code provided to authenticate');
+      if (!authCode || !state) {
         if (errorHandler) {
-          errorHandler.showErrorMessage(
-            'No se proporcionó un código de autenticación',
-            'Error de autenticación',
-            'error'
-          );
+          errorHandler.showGenericError();
         }
         return null;
       }
-      
-      // Request authentication
+
       const response = await fetch(authUrl, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           ...apiUtils.getCommonHeaders(),
-          'Authorization': `Bearer ${authCode}`
         },
-        body: JSON.stringify({ code: authCode }),
+        body: JSON.stringify({ code: authCode, state }),
       });
 
       if (!response.ok) {
         const errorText = await response.text().catch(() => '');
-        console.error(`Authentication error (${response.status}): ${errorText}`);
+
+        if (response.status === 400) {
+          if (errorHandler) {
+            errorHandler.showErrorMessage(
+              'The sign-in session expired. Please try again.',
+              'Session Expired',
+              'warning'
+            );
+          }
+          return { restartRequired: true };
+        }
 
         // A 401 from POST /auth/google means this Google account is not
-        // registered yet. Signal it so the callback can guide the user to
-        // create an account instead of showing a generic login error.
+        // registered yet. The transaction is already consumed, so do NOT
+        // retry with the same code.
         if (response.status === 401) {
           return { requiresRegistration: true };
         }
@@ -47,35 +51,26 @@ export const loginService = {
         return null;
       }
 
-      // Get response data
       let userData = null;
       try {
         const responseText = await response.text();
         userData = responseText ? JSON.parse(responseText) : null;
-      } catch (parseError) {
-        console.error('Error parsing authentication response:', parseError);
+      } catch {
         if (errorHandler) {
           errorHandler.showGenericError();
         }
         return null;
       }
-      
+
       if (!userData || !userData.token) {
-        console.error('Invalid response from authentication service:', userData);
         if (errorHandler) {
-          errorHandler.showErrorMessage(
-            'La respuesta del servicio de autenticación no contiene un token válido',
-            'Error de autenticación',
-            'error'
-          );
+          errorHandler.showGenericError();
         }
         return null;
       }
-      
+
       return userData;
-    } catch (error) {
-      console.error('Authentication error:', error);
-      
+    } catch {
       if (errorHandler) {
         if (!navigator.onLine) {
           errorHandler.showNetworkError();
