@@ -3,3 +3,4 @@
 # in docker-entrypoint.sh and can affect nginx template parsing.
 *.sh text eol=lf
 *.template text eol=lf
+*package-lock.json text eol=lf
