@@ -34,6 +34,7 @@
 .auth-callback__notice { border-top: 5px solid var(--color-pink-strong); }
 
 .auth-callback__button {
+  min-height: 44px;
   background-color: var(--color-coral);
   color: white;
   border: none;
@@ -46,6 +47,7 @@
 }
 
 .auth-callback__button:hover { filter: brightness(.96); }
+.auth-callback__button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 
 .auth-callback__button--secondary {
   display: block;

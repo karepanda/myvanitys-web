@@ -20,6 +20,8 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 	} = useContext(VanitysContext);
 
 	const [processingAuth, setProcessingAuth] = useState(true);
+	const [authMode] = useState(() => sessionStorage.getItem('myvanitys_oauth_mode'));
+	const [sessionExpired, setSessionExpired] = useState(false);
 	const [requiresRegistration, setRequiresRegistration] = useState(false);
 	const [processingMessage, setProcessingMessage] = useState(
 		t('callback.processing')
@@ -41,13 +43,6 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 		}
 	};
 
-	const restartFlow = (mode) => {
-		if (errorHandler) {
-			errorHandler.showGenericError();
-		}
-		authService.initiateGoogleAuth(mode);
-	};
-
 	useEffect(() => {
 		const processAuthCode = async () => {
 			if (hasProcessed.current) {
@@ -56,19 +51,20 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 
 			hasProcessed.current = true;
 
-			clearUrlParams();
-
 			const urlParams = new URLSearchParams(window.location.search);
 			const error = urlParams.get('error');
 			const code = urlParams.get('code');
 			const state = urlParams.get('state');
+
+			clearUrlParams();
+			authService.readAndClearAuthMode();
 
 			if (error || !code || !state) {
 				showGenericErrorAndStop();
 				return;
 			}
 
-			const mode = authService.readAndClearAuthMode();
+			const mode = authMode;
 
 			if (!mode) {
 				showGenericErrorAndStop();
@@ -95,8 +91,8 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 			}
 
 			if (result.restartRequired) {
+				setSessionExpired(true);
 				setProcessingAuth(false);
-				restartFlow(mode);
 				return;
 			}
 
@@ -205,10 +201,18 @@ const AuthCallbackHandler = ({ redirectTo = '/dashboard' }) => {
 		<div className='auth-callback'>
 			<div className='auth-callback__error'>
 				<p className='auth-callback__brand'>My Vanity’s</p>
-				<h2>{t('callback.errorTitle')}</h2>
-				<p>{t('callback.errorDescription')}</p>
+				<h2>{t(sessionExpired ? 'callback.sessionExpiredTitle' : 'callback.errorTitle')}</h2>
+				<p>{t(sessionExpired ? 'callback.sessionExpiredDescription' : 'callback.errorDescription')}</p>
+				{sessionExpired && (
+					<button
+						className='auth-callback__button'
+						onClick={() => authService.initiateGoogleAuth(authMode)}
+					>
+						{t('callback.sessionExpiredRetry')}
+					</button>
+				)}
 				<button
-					className='auth-callback__button'
+					className={`auth-callback__button${sessionExpired ? ' auth-callback__button--secondary' : ''}`}
 					onClick={() => navigate('/')}
 				>
 					{t('callback.backHome')}

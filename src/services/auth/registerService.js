@@ -36,13 +36,6 @@ export const registerService = {
         const errorText = await response.text().catch(() => '');
 
         if (response.status === 400) {
-          if (errorHandler) {
-            errorHandler.showErrorMessage(
-              'The sign-in session expired. Please try again.',
-              'Session Expired',
-              'warning'
-            );
-          }
           return { restartRequired: true };
         }
 

@@ -2,10 +2,15 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createInstance } from 'i18next';
+import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
 import { VanitysContext } from '../../../context';
 import { AuthCallbackHandler } from '../../../components/Auth/AuthCallbackHandler';
+import { authService } from '../../../services/auth/authService';
+import en from '../../../locales/en/auth.json';
+import es from '../../../locales/es/auth.json';
 
 const hoisted = vi.hoisted(() => ({
 	mockLoginAuthenticate: vi.fn().mockResolvedValue(null),
@@ -23,8 +28,8 @@ vi.mock('../../../services/analytics/googleAnalytics', () => ({
 	trackEvent: hoisted.mockTrackEvent,
 }));
 
-const originalEnv = import.meta.env;
-const originalLocation = window.location;
+const i18n = createInstance();
+i18n.init({ lng: 'en', fallbackLng: 'en', resources: { en: { auth: en }, es: { auth: es } } });
 
 const errorHandler = {
 	showGenericError: vi.fn(),
@@ -43,27 +48,15 @@ const contextValue = {
 
 const TestComponent = () => <AuthCallbackHandler />;
 
-const setLocationSearch = (search) => {
-	delete window.location;
-	Object.defineProperty(window, 'location', {
-		value: {
-			...originalLocation,
-			search,
-			href: `https://www.myvanitys.com/callback${search}`,
-			pathname: '/callback',
-		},
-		configurable: true,
-		writable: true,
-	});
-};
-
 const renderCallback = (search = '?code=code-123&state=state-abc') => {
-	setLocationSearch(search);
+	window.history.pushState({}, '', '/callback' + search);
 	return render(
 		<MemoryRouter initialEntries={['/callback' + search]}>
-			<VanitysContext.Provider value={contextValue}>
-				<TestComponent />
-			</VanitysContext.Provider>
+			<I18nextProvider i18n={i18n}>
+				<VanitysContext.Provider value={contextValue}>
+					<TestComponent />
+				</VanitysContext.Provider>
+			</I18nextProvider>
 		</MemoryRouter>
 	);
 };
@@ -71,27 +64,20 @@ const renderCallback = (search = '?code=code-123&state=state-abc') => {
 describe('AuthCallbackHandler', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		hoisted.mockLoginAuthenticate.mockResolvedValue(null);
+		hoisted.mockRegisterRegister.mockResolvedValue(null);
+		i18n.changeLanguage('en');
+		vi.spyOn(authService, 'initiateGoogleAuth').mockImplementation(() => {});
 		sessionStorage.removeItem('myvanitys_oauth_mode');
-		import.meta.env.VITE_API_URL =
-			'https://api.myvanitys.com/myvanitys/api/v1';
 		vi.spyOn(console, 'log').mockImplementation(() => {});
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 	});
 
 	afterEach(() => {
+		cleanup();
 		vi.restoreAllMocks();
-		import.meta.env.VITE_API_URL = originalEnv.VITE_API_URL;
 		sessionStorage.removeItem('myvanitys_oauth_mode');
-		try {
-			delete window.location;
-			Object.defineProperty(window, 'location', {
-				value: originalLocation,
-				configurable: true,
-				writable: true,
-			});
-		} catch {
-			// ignore
-		}
+		window.history.replaceState({}, '', '/');
 	});
 
 	it('mode=login calls loginService with { code, state }', async () => {
@@ -109,6 +95,8 @@ describe('AuthCallbackHandler', () => {
 		expect(code).toBe('code-123');
 		expect(state).toBe('state-abc');
 		expect(handler).toBe(errorHandler);
+		expect(window.location.search).toBe('');
+		expect(sessionStorage.getItem('myvanitys_oauth_mode')).toBeNull();
 	});
 
 	it('mode=register calls registerService with state', async () => {
@@ -126,6 +114,58 @@ describe('AuthCallbackHandler', () => {
 		expect(code).toBe('code-123');
 		expect(state).toBe('state-abc');
 		expect(handler).toBe(errorHandler);
+		expect(window.location.search).toBe('');
+	});
+
+	it('reads callback credentials before clearing the real URL, and clears before services or analytics', async () => {
+		sessionStorage.setItem('myvanitys_oauth_mode', 'login');
+		hoisted.mockLoginAuthenticate.mockImplementationOnce(async (code, state) => {
+			expect(code).toBe('abc');
+			expect(state).toBe('xyz');
+			expect(window.location.search).toBe('');
+			return { token: 'tok', userId: 'u1' };
+		});
+		hoisted.mockTrackEvent.mockImplementationOnce(() => {
+			expect(window.location.search).toBe('');
+		});
+
+		renderCallback('?code=abc&state=xyz');
+
+		await vi.waitFor(() => expect(hoisted.mockTrackEvent).toHaveBeenCalledWith('login', { method: 'google' }));
+		expect(hoisted.mockLoginAuthenticate).toHaveBeenCalledWith('abc', 'xyz', errorHandler);
+		expect(window.location.pathname).toBe('/callback');
+		expect(window.location.search).toBe('');
+	});
+
+	it.each(['login', 'register'])('%s session expiry waits for retry and preserves mode', async (mode) => {
+		sessionStorage.setItem('myvanitys_oauth_mode', mode);
+		const service = mode === 'login' ? hoisted.mockLoginAuthenticate : hoisted.mockRegisterRegister;
+		service.mockResolvedValueOnce({ restartRequired: true });
+
+		renderCallback();
+
+		const retry = await screen.findByRole('button', { name: 'Try again' });
+		expect(screen.getByText(en.callback.sessionExpiredDescription)).toBeInTheDocument();
+		expect(sessionStorage.getItem('myvanitys_oauth_mode')).toBeNull();
+		expect(authService.initiateGoogleAuth).not.toHaveBeenCalled();
+		expect(errorHandler.showGenericError).not.toHaveBeenCalled();
+		expect(hoisted.mockTrackEvent).not.toHaveBeenCalled();
+		expect(window.location.search).toBe('');
+
+		fireEvent.click(retry);
+
+		expect(authService.initiateGoogleAuth).toHaveBeenCalledExactlyOnceWith(mode);
+	});
+
+	it('localizes session expiry in Spanish', async () => {
+		await i18n.changeLanguage('es');
+		sessionStorage.setItem('myvanitys_oauth_mode', 'login');
+		hoisted.mockLoginAuthenticate.mockResolvedValueOnce({ restartRequired: true });
+
+		renderCallback();
+
+		expect(await screen.findByRole('button', { name: 'Intentar de nuevo' })).toBeInTheDocument();
+		expect(screen.getByText(es.callback.sessionExpiredDescription)).toBeInTheDocument();
 	});
 
 	it('shows generic error and makes no API call when mode is missing', async () => {

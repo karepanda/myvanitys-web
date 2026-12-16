@@ -75,17 +75,15 @@ describe('loginService.authenticate', () => {
 		expect(opts.headers['Authorization']).toBeUndefined();
 	});
 
-	it('shows generic error and restartRequired on 400', async () => {
+	it('returns only restartRequired on 400 without displaying service-owned copy', async () => {
 		fetchMock.mockResolvedValue(httpResponse(400, '{}'));
 
 		const result = await loginService.authenticate('code-123', 'state-abc', errorHandler);
 
 		expect(result).toEqual({ restartRequired: true });
-		expect(errorHandler.showErrorMessage).toHaveBeenCalledWith(
-			'The sign-in session expired. Please try again.',
-			'Session Expired',
-			'warning'
-		);
+		expect(errorHandler.showErrorMessage).not.toHaveBeenCalled();
+		expect(errorHandler.showGenericError).not.toHaveBeenCalled();
+		expect(errorHandler.handleApiError).not.toHaveBeenCalled();
 	});
 
 	it('returns null with generic error when code or state is missing', async () => {
